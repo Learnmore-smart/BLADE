@@ -565,6 +565,27 @@ const diff = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
 }
 
 // ================================================================
+// CASE 12 — real bla_bind_scope rewritten entry (BLA_BIND_SCOPE_CHECK
+// IIFE prepended by applyBindScope) => IIFE removed, source restored
+// ================================================================
+{
+  const src = read("src-10-bind-scope.js");
+  const { r, crash } = deharden(src, "12.js");
+  let verdict, detail;
+  if (crash) { verdict = "CRASH"; detail = crash; }
+  else {
+    save("12.cleaned.js", r.code);
+    const iifeGone = !r.code.includes("BLA_BIND_SCOPE_CHECK") && !r.code.includes("BLA bind-scope:");
+    const bodyRestored = r.code.includes('const KEY = "abc"') && r.code.includes("module.exports");
+    const exec = runModule(r.code, "12-clean");
+    const execOk = exec.ok && exec.exports?.KEY === "abc";
+    verdict = r.report.bindScopeCheckRemoved === 1 && iifeGone && bodyRestored && execOk ? "PASS" : "FAIL";
+    detail = `hardened=${r.report.hardened} bindScopeRemoved=${r.report.bindScopeCheckRemoved} iifeGone=${iifeGone} bodyRestored=${bodyRestored} exec=${exec.ok} KEY=${exec.exports?.KEY}`;
+  }
+  record("12 bind-scope rewritten entry", verdict, detail);
+}
+
+// ================================================================
 // SUMMARY
 // ================================================================
 console.log("\n==================== SUMMARY ====================");
