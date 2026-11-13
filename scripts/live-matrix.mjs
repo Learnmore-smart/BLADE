@@ -29,7 +29,7 @@ const FLAGS_PASS = process.argv.includes("--with-flags");
 const OPT_IN_FLAGS = ["--llm-directives", "--weave-decoys", "--self-seal", "--sidecar-entangle"];
 
 if (!existsSync(BLA)) {
-  console.error(`vendor/bla not found — run: npm pack bla-agents@3.2.4 && tar xzf into vendor/bla`);
+  console.error(`vendor/bla not found — run: node scripts/vendor-bla.mjs`);
   process.exit(2);
 }
 execFileSync(process.execPath, [join(root, "scripts", "make-fixtures.mjs")], { stdio: "pipe" });
