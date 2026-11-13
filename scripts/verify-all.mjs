@@ -37,6 +37,7 @@ const SUITES = [
   ["formats-extra", "scripts/test-formats-extra.mjs", false],
   ["detect-corpus", "test-fixtures/adversarial/detect/run.mjs", false],
   ["cli-flags", "scripts/test-cli-flags.mjs", false],
+  ["contract", "scripts/test-contract.mjs", false],
   ["detect-audit", "scripts/audit-detect.mjs", false],
   ["robustness", "scripts/robustness.mjs", false],
   ["js", "test-fixtures/adversarial/js/run-adversarial.mjs", true],
