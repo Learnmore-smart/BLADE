@@ -92,6 +92,18 @@ const out = (n2) => path.join(WORK, n2);
   const r2 = run([path.join(FIX, "empty.js"), "-o", out("d2"), "--report", out("a"), "--report", out("b")]);
   ok(r2.status === 2, "dup --report rejected");
 }
+// Windows reserved device names + unwritable targets → exit 2 -----------------
+{
+  const src = path.join(FIX, "empty.js");
+  for (const dev of ["NUL", "nul.txt", "CON", "aux", "com1", "lpt9"]) {
+    const r = run([src, "-o", dev]);
+    ok(r.status === 2, `reserved -o ${dev}`);
+  }
+  const r = run([src, "-o", WORK]); // output target is an existing directory
+  ok(r.status === 2, "-o <directory> rejected");
+  const r2 = run([src, "-o", out("e"), "extra-input.js"]); // second positional
+  ok(r2.status === 2, "extra positional rejected");
+}
 
 console.log(`\n${n - bad}/${n} cli-flags checks passed`);
 process.exit(bad ? 1 : 0);
