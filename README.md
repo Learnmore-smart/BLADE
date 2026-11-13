@@ -80,8 +80,8 @@ As a library: `import { detect, scrubNative, dehardenJs } from "blade"` (see `sr
 ### 2. Reproduce the full verification corpus
 
 ```bash
-node scripts/make-fixtures.mjs                                        # plain fixtures
-npx bla-agents protect <file> --intensity bankrupt --output test-fixtures/hardened
+npm run fixtures                                                    # plain fixtures
+npm run fixtures:harden                                             # bla protect sweep -> test-fixtures/hardened
 node scripts/verify.mjs                                               # 39 end-to-end checks
 node scripts/verify-all.mjs                                            # consolidated 55-suite matrix
 node scripts/live-matrix.mjs                                          # real bla-agents end-to-end (needs vendor/bla)

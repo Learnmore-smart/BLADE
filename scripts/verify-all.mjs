@@ -75,7 +75,7 @@ const SUITES = [
 const results = [];
 for (const [name, script, needsVendor] of SUITES) {
   if (needsVendor === "corpus" && !HAS_CORPUS) {
-    results.push({ name, status: "skip", detail: "needs generated corpus (npm run fixtures — requires vendor/bla)" });
+    results.push({ name, status: "skip", detail: "needs generated corpus (npm run fixtures && npm run fixtures:harden — requires vendor/bla)" });
     continue;
   }
   if (needsVendor === true && !HAS_VENDOR_BLA) {
