@@ -256,7 +256,12 @@ export function scrubNative(buf) {
     }
   }
   const boundary = peContentEnd(buf);
-  const cut = [cutAtMarker(buf, "[BLA-NATIVE-SHIELD-V", 1, boundary), cutAtMarker(buf, "[BLA-NATIVE-SHIELD]", 1, boundary)]
+  const cut = [cutAtMarker(buf, "[BLA-NATIVE-SHIELD-V", 1, boundary), cutAtMarker(buf, "[BLA-NATIVE-SHIELD]", 1, boundary),
+    // BLA 3.2.6 strips the self-identifying [BLA-*] banner — the trailer then
+    // opens `\0.dep-v0\0` (rustc flood + bannerless Go/Dart payloads). The
+    // sibling-vocab gate keeps real cargo-auditable .dep-v0 payloads inside
+    // the file from matching.
+    cutAtMarker(buf, ".dep-v0", 1, boundary)]
     .filter(Boolean).sort((a, b) => a.markerAt - b.markerAt)[0];
   let out = cut ? cut.buffer : Buffer.from(buf);
   if (cut) {
@@ -537,7 +542,7 @@ export function scrubDotnet(buf) {
   // A managed PE may carry the NATIVE trailer instead (BLA's own detector
   // misroutes late-BSJB files) or BOTH trailers when double-hardened — cut at
   // whichever marker is earliest.
-  const cutN = cutAtMarker(buf, "[BLA-NATIVE-SHIELD-V", 1, boundary) ?? cutAtMarker(buf, "[BLA-NATIVE-SHIELD]", 1, boundary);
+  const cutN = cutAtMarker(buf, "[BLA-NATIVE-SHIELD-V", 1, boundary) ?? cutAtMarker(buf, "[BLA-NATIVE-SHIELD]", 1, boundary) ?? cutAtMarker(buf, ".dep-v0", 1, boundary);
   const cut = [cutD, cutN].filter(Boolean).sort((a, b) => a.markerAt - b.markerAt)[0];
   if (!cut) return { buffer: buf, report: { format: "dotnet", hardened: false } };
   return { buffer: cut.buffer, report: { format: "dotnet", hardened: true, trailerDropped: cut.cutBytes } };
