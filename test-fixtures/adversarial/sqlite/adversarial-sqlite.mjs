@@ -296,10 +296,14 @@ FIXTURES.push({
 // 08b — input arrives WITH its populated -wal: the scrubber must checkpoint
 // the sidecar into the output (previously copied the main file only)
 FIXTURES.push({
-  id: "08b", file: "08b-wal-present.sqlite",
+  id: "08b", file: "08b-wal-present.sqlite", preserve: true,
   desc: "live WAL set (db + -wal) — committed WAL rows must reach the output",
   build(db, path) {
-    db.close();
+    // committed WAL set — preserve:true means the runner opens readOnly
+    // and never re-creates; build only fires on a fresh checkout where
+    // the sidecars are absent.
+    if (existsSync(path) && existsSync(path + "-wal")) return;
+    db.close(); // fresh-checkout path — release the handle before overwrite
     const tmp = join(FIX, "_tmp_wal_present.sqlite");
     for (const suf of ["", "-wal", "-shm"]) { try { rmSync(tmp + suf); } catch {} }
     const src = openDb(tmp);
@@ -402,7 +406,14 @@ FIXTURES.push({
 // ---------- runner ----------
 const results = [];
 for (const fx of FIXTURES) {
-  const { path: inPath, db } = freshDb(fx.file);
+  // preserve-flagged fixtures keep their committed bytes — freshDb would
+  // wipe + rebuild them, and sqlite SHM/WAL bytes aren't deterministic
+  // (connection salt) so the working tree went dirty every run.
+  const fxPath = join(FIX, fx.file);
+  const preserved = fx.preserve && existsSync(fxPath) && existsSync(fxPath + "-wal");
+  const { path: inPath, db } = preserved
+    ? { path: fxPath, db: openDb(fxPath, { readOnly: true }) }
+    : freshDb(fx.file);
   const outPath = join(OUT, fx.file);
   for (const suf of ["", "-wal", "-shm", "-journal"]) { try { rmSync(outPath + suf); } catch {} }
   try { rmSync(join(OUT, "exfil-proof.sqlite")); } catch {}
