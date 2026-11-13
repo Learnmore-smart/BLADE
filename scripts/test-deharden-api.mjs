@@ -83,5 +83,32 @@ export default real;
   ok(Array.isArray(r.report.renamedBindings), "renamedBindings array");
 }
 
+// --- bla_encrypt_strings stub recovery ----------------------------------------
+// Real bla_encrypt_strings emission shape (MCP bla_encrypt_strings, seed-driven
+// names): byte-table + keystream as CSV-split Number maps, single-arg decrypt
+// function XORing them, _blaS/_blaT aliases, call sites replaced with F(idx).
+// Names here are deliberately NOT the emitted ones — matching is structural.
+{
+  const ks = Array.from({ length: 64 }, (_, i) => (i * 37 + 11) & 0xff);
+  const table = ["https://license.enclave.internal/v9", "tpm://attest?nonce"].map((s) =>
+    Array.from(Buffer.from(s, "utf8")).map((b, i) => (b ^ ks[i % ks.length]) & 0xff));
+  const src =
+`var qTab_9=[${table.map((r) => `"${r.join(",")}".split(",").map(Number)`).join(",")}];
+var qKs_4="${ks.join(",")}".split(",").map(Number);
+function qDec_7(i){var e=qTab_9[i],k=qKs_4,o=new Uint8Array(e.length);for(var j=0;j<e.length;j++)o[j]=(e[j]^k[j%k.length])&255;return typeof Buffer!=="undefined"?Buffer.from(o).toString("utf8"):(typeof TextDecoder!=="undefined"?new TextDecoder().decode(o):String.fromCharCode.apply(null,Array.from(o)));}
+var _qS=qDec_7;var _qT=qTab_9;
+const URL=qDec_7(0);const NONCE=_qS(1);module.exports={URL,NONCE};
+`;
+  const r = dehardenJs(src);
+  ok(r.report.hardened === true, "encrypt-strings stub: hardened flagged");
+  ok(r.report.decryptedStrings === 2, `encrypt-strings: 2 strings recovered (got ${r.report.decryptedStrings})`);
+  ok(r.code.includes('"https://license.enclave.internal/v9"'), "URL literal restored");
+  ok(r.code.includes('"tpm://attest?nonce"'), "nonce literal restored");
+  ok(!r.code.includes("qDec_7") && !r.code.includes("qTab_9") && !r.code.includes("qKs_4"), "stub machinery removed");
+  ok(!r.code.includes("_qS") && !r.code.includes("_qT"), "aliases removed");
+  const plain = dehardenJs("const a = 1;\n");
+  ok(plain.report.hardened === false && plain.code === "const a = 1;\n", "plain source still passes through untouched");
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

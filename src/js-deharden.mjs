@@ -567,6 +567,10 @@ export function dehardenJs(source, { filename = "input.js" } = {}) {
       .split("\n")
       .filter((l) => !/^\s*\/\/#?\s*sourceMappingURL=/.test(l))
       .join("\n");
+    // shape-prefilter files (encrypt-strings stub, self-seal, preamble) carry
+    // no marker vocabulary so looksBlaHardened stays false — but preChanged/
+    // decryptedStrings > 0 proves BLA machinery was present and removed.
+    report.hardened = true;
     report.bytesOut = code.length;
     report.recoveredStrings = [...report.recoveredStrings].sort();
     return { code, report };
