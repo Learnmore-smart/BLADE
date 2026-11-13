@@ -29,8 +29,8 @@ jobs:
         run: node scripts/robustness.mjs
       - name: unit suites (anomaly/evaluator/name-recovery/precision/canonical)
         run: npm run test:unit --silent
-      - name: JS semantic fuzzer (400 seeded rounds)
-        run: node scripts/fuzz-js.mjs
+      - name: structural + semantic fuzzers
+        run: npm run test:fuzz --silent
       - name: JS adversarial suite
         run: node test-fixtures/adversarial/js/run-adversarial.mjs
       - name: BLA 3.2.4 regression suite
