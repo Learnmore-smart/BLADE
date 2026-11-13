@@ -1036,6 +1036,15 @@ de-hardening bugs:
 - CLI unknown-format rejections now name embedded payloads when present
   (`embedded 'zip' signature @11`) — analysts get a lead instead of a
   dead end (cli-flags 35/35).
+- `detectDetailed(buf, ext)` — structured `{kind, embedded}` variant of
+  `detect()` so programmatic consumers get the same intel without
+  scraping stderr. `sniffEmbeddedPayload` moved to a zero-import leaf
+  (`src/embedded.mjs`) — detect.mjs uses it without a babel dep or the
+  trailer→js-deharden import cycle; js-deharden re-exports it so the
+  public name and deep-import paths are unchanged (test-detect 54,
+  contract 60/60).
+- Post-refactor live-matrix: **370/370** against real BLA 3.2.4 output
+  at stealth/balanced/maximum/bankrupt including double-harden.
 
 ## Verification
 
