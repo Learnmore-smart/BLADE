@@ -86,7 +86,18 @@ All notable changes to BLADE are documented here. The format follows
 - `robustness.mjs` widened to `inspect*`/anomaly helpers — 316 probes.
 - `audit-detect.mjs` gates by default (exits 1 on crash/misroute/
   trailer-survival); `--info` for exploratory runs. Wired into
-  verify-all + CI. verify-all now gates **51 suites**.
+  verify-all + CI. verify-all now gates **55 suites**.
+- `blaEmissionShapeHints()` exported — shared cheap prefilters for
+  marker-free BLA emission shapes (encrypt-strings stub, self-seal,
+  bind-scope, asar preamble); every container member gate (HTML
+  scripts, ZIP/ASAR `.js` members, sourcemap companions) now accepts
+  marker OR emission-shape hints.
+- `scripts/fuzz-zip.mjs` (1156), `fuzz-sqlite.mjs` (290),
+  `fuzz-native.mjs` (1297), `fuzz-formats.mjs` (1920) — every scrubber
+  now sits under dedicated or shared mutation coverage.
+- Real-emission fixtures: `src-10-bind-scope.js` (actual
+  `applyBindScope` output), `case9-encrypt-strings.html` (actual
+  `bla_encrypt_strings` output).
 
 ### Fixed
 
@@ -105,6 +116,14 @@ All notable changes to BLADE are documented here. The format follows
 - `report.dryRun` + "no artifact written" note land on every route.
 - `idempotency` `normalize()` RangeError on short non-sqlite `.db`
   passthroughs masked as SKIP — fixed (164 idempotent, 0 unstable).
+- `scrubSqlite` unguarded `VACUUM` crashed on read-only dbs (scrambled
+  version bytes, permissions) — degrades to a report note.
+- `dehardenJs` `finishEarly` reported `hardened:false` on files it had
+  just decrypted — now flips true when machinery was removed.
+- Marker-free emission shapes (encrypt-strings/bind-scope output)
+  survived inside HTML `<script>`, ZIP members, ASAR entries — their
+  `looksBlaHardened` gates required marker vocabulary the stub doesn't
+  carry; unified via `blaEmissionShapeHints`.
 
 ### Security
 
