@@ -15,7 +15,7 @@ function requireInput(v, kind, fn) {
   return v;
 }
 import { inflateRawSync, deflateRawSync } from "node:zlib";
-import { dehardenJs, looksBlaHardened } from "./js-deharden.mjs";
+import { dehardenJs, looksBlaHardened, blaEmissionShapeHints } from "./js-deharden.mjs";
 import { recoverFuseDefaults } from "./recovery/canonical.mjs";
 import { beamLoneDecoyScore, neutralizePyLiteralMarkers, pycSurgicalSpans } from "./recovery/precision.mjs";
 import { detectEvmPad, preserveApkMeta, repairDex, salvageZipMember, triagePcapTail } from "./recovery/salvage.mjs";
@@ -1733,7 +1733,7 @@ export function scrubZip(buf, depth = 0) {
     if (/\.(m?js|cjs)$/.test(lower)) {
       try {
         const src = e.data.toString("utf8");
-        if (looksBlaHardened(src)) {
+        if (looksBlaHardened(src) || Object.values(blaEmissionShapeHints(src)).some(Boolean)) {
           const r = dehardenJs(src, { filename: e.name });
           jsReports.push(r.report);
           kept.push({ ...e, data: Buffer.from(r.code, "utf8") });
@@ -2110,7 +2110,9 @@ export function scrubHtml(text) {
     const unescaped = body.replace(/<\\\/(script)/gi, "</$1");
     const src = unescaped.trim();
     if (!src) return m;
-    if (!looksBlaHardened(src)) return m;
+    // marker-free emission shapes (encrypt-strings stub, self-seal, bind-scope,
+    // asar preamble) miss the marker gate but still need the AST passes
+    if (!looksBlaHardened(src) && !Object.values(blaEmissionShapeHints(src)).some(Boolean)) return m;
     let r;
     try {
       r = dehardenJs(src, { filename: "inline-script" });

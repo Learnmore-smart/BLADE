@@ -13,7 +13,7 @@ function requireInput(v, kind, fn) {
 }
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
-import { dehardenJs, looksBlaHardened } from "./js-deharden.mjs";
+import { dehardenJs, looksBlaHardened, blaEmissionShapeHints } from "./js-deharden.mjs";
 import { scoreSqliteObjects } from "./recovery/precision.mjs";
 import { recoverWasmExports } from "./recovery/name-recovery.mjs";
 import { reconstructSourceMap } from "./recovery/canonical.mjs";
@@ -160,7 +160,7 @@ export function scrubAsar(buf, opts = {}) {
     if (f.content === null || f.honeyMapJson !== undefined) continue;
     if (/\.(m?js|cjs|mts|cts|jsx|ts|tsx)$/.test(f.path)) {
       const src = f.content.toString("utf8");
-      if (looksBlaHardened(src)) {
+      if (looksBlaHardened(src) || Object.values(blaEmissionShapeHints(src)).some(Boolean)) {
         const r = dehardenJs(src, { filename: f.path });
         finalContent.set(f.path, Buffer.from(r.code, "utf8"));
         jsReports.push(r.report);

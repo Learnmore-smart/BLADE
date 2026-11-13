@@ -410,6 +410,22 @@ export function sniffEmbeddedPayload(source) {
   return null;
 }
 
+// Cheap literal-surface hints for BLA transforms that carry no corpus/seed
+// markers — used by dehardenJs's prefilter AND by container scrubbers (HTML
+// inline scripts, ASAR entries) deciding whether a member deserves the AST
+// passes. bind-scope is opt-in (bla_bind_scope) and prepends its refusal
+// IIFE with no other machinery — without the hint it passthroughs.
+export function blaEmissionShapeHints(source) {
+  if (typeof source !== "string") return { preamble: false, selfSeal: false, stringStub: false, bindScope: false };
+  return {
+    preamble: source.includes("__blaAsarSidecarDigest") || source.includes("integrity binding mismatch"),
+    selfSeal: source.includes("integrity check failed") && source.includes("readFileSync"),
+    stringStub: source.includes("Uint8Array") &&
+      (source.includes(".map(Number)") || source.includes("Buffer.from") || source.includes("TextDecoder")),
+    bindScope: source.includes("BLA_BIND_SCOPE_CHECK") || source.includes("BLA bind-scope:"),
+  };
+}
+
 export function dehardenJs(source, { filename = "input.js" } = {}) {
   const report = {
     filename,
@@ -442,13 +458,8 @@ export function dehardenJs(source, { filename = "input.js" } = {}) {
   // (self-seal snippet, ASAR sidecar preamble, encrypt-strings stub) still
   // deserve the AST passes — parse when their unambiguous literal surface is
   // present even if the structural gate stays false.
-  const mayPreamble = source.includes("__blaAsarSidecarDigest") || source.includes("integrity binding mismatch");
-  const maySelfSeal = source.includes("integrity check failed") && source.includes("readFileSync");
-  const mayStringStub = source.includes("Uint8Array") &&
-    (source.includes(".map(Number)") || source.includes("Buffer.from") || source.includes("TextDecoder"));
-  // bind-scope is opt-in (bla_bind_scope) and prepends its refusal IIFE with no
-  // other machinery — without this prefilter a bind-scope-only file passthroughs.
-  const mayBindScope = source.includes("BLA_BIND_SCOPE_CHECK") || source.includes("BLA bind-scope:");
+  const may = blaEmissionShapeHints(source);
+  const mayPreamble = may.preamble, maySelfSeal = may.selfSeal, mayStringStub = may.stringStub, mayBindScope = may.bindScope;
   if (!report.hardened && !mayPreamble && !maySelfSeal && !mayStringStub && !mayBindScope) {
     // Polyglot probe: a .js file with no BLA evidence may still be a
     // text+binary polyglot — surface the appended payload signature so the

@@ -9,7 +9,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
-import { dehardenJs, looksBlaHardened } from "./js-deharden.mjs";
+import { dehardenJs, looksBlaHardened, blaEmissionShapeHints } from "./js-deharden.mjs";
 import { scrubAsar, scrubWasm, scrubSqlite, scrubSafetensors, scrubGguf } from "./formats.mjs";
 import {
   scrubNative, scrubDex, scrubIl2cpp, scrubDotnet, scrubEvm, scrubPtx,
@@ -258,7 +258,8 @@ function main() {
       if (jsPath && existsSync(jsPath)) {
         try {
           const src = readFileSync(jsPath, "utf8");
-          dehardenedJs = looksBlaHardened(src) ? dehardenJs(src, { filename: basename(jsPath) }).code : src;
+          const needsDeharden = looksBlaHardened(src) || Object.values(blaEmissionShapeHints(src)).some(Boolean);
+          dehardenedJs = needsDeharden ? dehardenJs(src, { filename: basename(jsPath) }).code : src;
         } catch {}
       }
       const rec = reconstructSourceMap(parsed, dehardenedJs, dehardenedJs ? Buffer.byteLength(dehardenedJs) : buf.length);
