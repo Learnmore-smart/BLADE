@@ -303,6 +303,93 @@ export function scrubNative(buf) {
       report.decoys.push({ kind: "pe-enclave-slack", bytesCleansed: cleansed });
     }
   }
+  // BLA 3.2.6 `.enclave` mapped-segment injection (ELF64 ET_DYN .so): appends
+  // a page-aligned PT_LOAD carrying a COPY of the phdr table + the decoy
+  // payload, relocates e_phoff into it and e_shoff to a copied+extended shdr
+  // table at the tail, then bumps e_phnum/e_shnum. The original phdr/shdr
+  // tables are untouched at their old offsets. Signature-verified reversal:
+  // restore the original header fields and drop the appended segment.
+  {
+    const b = out;
+    const isElf64 = b.length >= 64 && b[0] === 0x7f && b[1] === 0x45 && b[2] === 0x4c && b[3] === 0x46 && b[4] === 2 && b[5] === 1;
+    if (isElf64 && b.readUInt16LE(16) === 3) {
+      const phoff = Number(b.readBigUInt64LE(32));
+      const shoff = Number(b.readBigUInt64LE(40));
+      const phnum = b.readUInt16LE(56), shnum = b.readUInt16LE(60);
+      const phentsize = b.readUInt16LE(54), shentsize = b.readUInt16LE(58);
+      const shstrndx = b.readUInt16LE(62);
+      const ph = (i) => ({ type: b.readUInt32LE(phoff + i * 56), off: Number(b.readBigUInt64LE(phoff + i * 56 + 8)), filesz: Number(b.readBigUInt64LE(phoff + i * 56 + 32)) });
+      const sec = (i) => ({ nameOff: b.readUInt32LE(shoff + i * 64), type: b.readUInt32LE(shoff + i * 64 + 4), flags: Number(b.readBigUInt64LE(shoff + i * 64 + 8)), offset: Number(b.readBigUInt64LE(shoff + i * 64 + 24)), size: Number(b.readBigUInt64LE(shoff + i * 64 + 32)) });
+      const sane = phentsize === 56 && shentsize === 64 && phnum >= 2 && phnum < 512 && shnum >= 2 &&
+        phoff + phnum * 56 <= b.length && shoff + shnum * 64 <= b.length;
+      // injected tail: last phdr is a PT_LOAD whose file range covers the
+      // relocated phdr table itself (e_phoff inside the appended segment)
+      const lastPh = sane ? ph(phnum - 1) : null;
+      const injectedSeg = lastPh && lastPh.type === 1 && lastPh.off <= phoff && phoff + phnum * 56 <= lastPh.off + lastPh.filesz ? lastPh : null;
+      const encIdx = (() => {
+        if (!injectedSeg || shstrndx <= 0 || shstrndx >= shnum) return -1;
+        const st = sec(shstrndx);
+        if (st.type !== 3 || st.offset + st.size > b.length) return -1;
+        for (let i = 1; i < shnum; i++) {
+          const s = sec(i), base = st.offset + s.nameOff;
+          if (s.type === 1 && (s.flags & 6) === 6 && b.subarray(base, base + 8).equals(B(".enclave"))) return i;
+        }
+        return -1;
+      })();
+      if (injectedSeg && encIdx > 0) {
+        const enc = sec(encIdx);
+        const sigOk = enc.offset + enc.size <= b.length &&
+          b.subarray(enc.offset, enc.offset + enc.size).includes(B("_ZTS31EnclaveRing0AttestationVerifier"));
+        // original phdr table survives at the canonical offset 64 — verify the
+        // copy invariant before trusting it (first phnum-1 entries identical)
+        let origOk = sigOk && 64 + (phnum - 1) * 56 <= injectedSeg.off;
+        if (origOk) for (let i = 0; i < phnum - 1 && origOk; i++) {
+          const o = 64 + i * 56, n = phoff + i * 56;
+          origOk = b.readUInt32LE(o) === b.readUInt32LE(n) &&
+            (b.readUInt32LE(o) === 6 || b.subarray(o, o + 56).equals(b.subarray(n, n + 56)));
+        }
+        // find the original shdr table: same entries modulo the rewritten
+        // .shstrtab (offset/size extended) and the appended .enclave
+        let origShoff = -1;
+        if (origOk) {
+          outer: for (let cand = 64; cand + (shnum - 1) * 64 <= injectedSeg.off; cand += 8) {
+            for (let i = 0; i < shnum - 1; i++) {
+              const o = cand + i * 64, n = shoff + i * 64;
+              if (b.readUInt32LE(o) !== b.readUInt32LE(n) || b.readUInt32LE(o + 4) !== b.readUInt32LE(n + 4) ||
+                  b.readBigUInt64LE(o + 8) !== b.readBigUInt64LE(n + 8)) continue outer;
+              if (i !== shstrndx && (b.readBigUInt64LE(o + 24) !== b.readBigUInt64LE(n + 24) ||
+                  b.readBigUInt64LE(o + 32) !== b.readBigUInt64LE(n + 32))) continue outer;
+            }
+            origShoff = cand; break;
+          }
+        }
+        if (origOk && origShoff > 0) {
+          // original end: max declared structure end; zero pad follows it up to
+          // the injected segment — nonzero bytes past it extend the bound.
+          let origEnd = Math.max(origShoff + (shnum - 1) * 64, 64 + (phnum - 1) * 56);
+          for (let i = 0; i < shnum - 1; i++) {
+            const t = b.readUInt32LE(origShoff + i * 64 + 4);
+            const o = Number(b.readBigUInt64LE(origShoff + i * 64 + 24)), sz = Number(b.readBigUInt64LE(origShoff + i * 64 + 32));
+            if (t !== 8) origEnd = Math.max(origEnd, o + sz);
+          }
+          for (let i = 0; i < phnum - 1; i++)
+            origEnd = Math.max(origEnd, Number(b.readBigUInt64LE(64 + i * 56 + 8)) + Number(b.readBigUInt64LE(64 + i * 56 + 32)));
+          let lastNz = origEnd - 1;
+          for (let i = injectedSeg.off - 1; i >= origEnd; i--) if (b[i] !== 0) { lastNz = i; break; }
+          origEnd = Math.max(origEnd, lastNz + 1);
+          b.writeBigUInt64LE(64n, 32);
+          b.writeBigUInt64LE(BigInt(origShoff), 40);
+          b.writeUInt16LE(phnum - 1, 56);
+          b.writeUInt16LE(shnum - 1, 60);
+          out = out.subarray(0, origEnd);
+          report.elfEnclaveSegmentRemoved = true;
+          report.decoys.push({ kind: "elf-enclave-segment", encIdx, bytesDropped: b.length - origEnd });
+        } else if (sigOk) {
+          report.decoys.push({ kind: "elf-enclave-segment", note: "signature-verified .enclave present but original phdr/shdr tables unverifiable — retained" });
+        }
+      }
+    }
+  }
   // Decoy Electron-fuse sentinels: BLA emits a contiguous run of 42-byte
   // records (32B sentinel literal + 0x01 0x08 + 8 wire bytes, wire[6]=0x39
   // DECOY, wire[7] in {0x39,0x72}) either inside the trailer — decoys sit
