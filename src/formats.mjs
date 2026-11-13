@@ -667,12 +667,16 @@ export function scrubSqlite(inputPath, outputPath) {
     try { rows = db.prepare(`SELECT COUNT(*) c FROM ${q(k.name)}`).get().c; } catch {}
     return { name: k.name, columns: cols, rows };
   });
-  db.exec("VACUUM");
+  // VACUUM rewrites every page — on read-only dbs (scrambled version
+  // bytes, permissions) it throws; the copy + attempted drops are still a
+  // valid cleaned artifact, so degrade to a note instead of crashing.
+  let vacuumSkipped = false;
+  try { db.exec("VACUUM"); } catch (e) { vacuumSkipped = e.message; }
   try { db.exec("PRAGMA journal_mode=DELETE"); } catch {}
   db.close();
   return {
     buffer: readFileSync(outputPath),
-    report: { format: "sqlite", objectsIn: objects.length, dropped, keptTables: tables, dropFailed, trapColumnsRemoved: trapColsRemoved, suspiciousObjects: suspicious, suspicionScores, ...(walSeen ? { walSidecarCheckpointed: true, walFramesCheckpointed: walFrames } : {}) },
+    report: { format: "sqlite", objectsIn: objects.length, dropped, keptTables: tables, dropFailed, trapColumnsRemoved: trapColsRemoved, suspiciousObjects: suspicious, suspicionScores, ...(vacuumSkipped ? { note: `VACUUM skipped — ${vacuumSkipped}` } : {}), ...(walSeen ? { walSidecarCheckpointed: true, walFramesCheckpointed: walFrames } : {}) },
   };
 }
 
