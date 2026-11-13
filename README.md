@@ -62,6 +62,8 @@ cat hardened.evm | node src/cli.mjs - -o out.evm --format evm --report -
 
 BLADE auto-detects ~20 artifact kinds (JS/TS, `.asar`, `.wasm`, `.sqlite`, `.safetensors`, `.gguf`, ELF/Mach-O/PE, `.dex`, `.apk`, `.beam`, `.class`, `.pyc`, `.py`, `.evm`, `.pcap`/`.pcapng`, `.uf2`, `.plist`/`.bplist`, `.ptx`, `.zip`, `.map`, `.html`, bun sidecars, IL2CPP metadata, .NET) and writes the cleaned artifact plus a JSON report describing every cut, repair, inference and flag.
 
+Renamed or extension-less copies still route by content: BLA attestation schemas (`bla-manifest/*`, `defense-manifest-v1`), `emit-headers` decoys (`BLA_SHIELD_H` + tarpit vocabulary), sourcemap spec shape (v3 + `sources` + `mappings`), HTML doctype openers, and XML plist declarations are all sniffed after every extension fallback fails. Marker-free `.js` files carrying appended binary payloads (zip/elf/wasm/dex) are flagged as polyglots in the report — `appendedPayload {kind, offset}` — with bytes kept verbatim.
+
 | Flag | Effect |
 |---|---|
 | `-o <path>` | Output path (default `<input>.cleaned<ext>`); **required** when input is `-` |
