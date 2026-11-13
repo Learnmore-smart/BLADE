@@ -29,6 +29,16 @@ ok(writeU32Leb(624485).equals(Buffer.from([0xe5, 0x8e, 0x26])), "624485 -> [e5 8
   // nonzero offset
   const [v4, end4] = readU32Leb(Buffer.from([0xaa, 0xe5, 0x8e, 0x26]), 1);
   ok(v4 === 624485 && end4 === 4, "nonzero offset");
+  // range contract — silent `>>> 0` wrap corrupted output before the guard
+  for (const [label, f] of [
+    ["w(-1)", () => writeU32Leb(-1)], ["w(2**32)", () => writeU32Leb(2 ** 32)],
+    ["w(NaN)", () => writeU32Leb(NaN)], ["w(1.5)", () => writeU32Leb(1.5)],
+    ["r(-1)", () => readU32Leb(Buffer.alloc(8), -1)],
+    ["r(1.5)", () => readU32Leb(Buffer.alloc(8), 1.5)],
+  ]) {
+    let t = null; try { f(); } catch (e) { t = e; }
+    ok(t instanceof RangeError, `range-guard ${label}`);
+  }
 }
 
 console.log(`${pass} passed, ${fail} failed`);

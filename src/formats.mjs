@@ -297,6 +297,9 @@ export function scrubAsar(buf, opts = {}) {
 // decoy exports, rebuild a tight module.
 export function readU32Leb(buf, off) {
   requireInput(buf, "buf", "readU32Leb");
+  if (!Number.isInteger(off) || off < 0) {
+    throw new RangeError(`readU32Leb expects a non-negative integer offset, got ${off}`);
+  }
   let v = 0, shift = 0, i = off;
   for (;;) {
     if (i >= buf.length || i - off >= 5) return [v >>> 0, i]; // bounds + 5-byte cap
@@ -307,6 +310,12 @@ export function readU32Leb(buf, off) {
   }
 }
 export function writeU32Leb(n) {
+  // `n >>> 0` alone silently wraps: -1 → 0xFFFFFFFF, 2**32 → 0, NaN → 0,
+  // 1.5 → 1 — each emits a corrupt section length on a bad call. Reject
+  // anything that isn't a real u32.
+  if (!Number.isInteger(n) || n < 0 || n > 0xffffffff) {
+    throw new RangeError(`writeU32Leb expects a u32 integer, got ${n}`);
+  }
   const out = [];
   let v = n >>> 0;
   do { let b = v & 0x7f; v >>>= 7; if (v) b |= 0x80; out.push(b); } while (v);
