@@ -1567,6 +1567,23 @@ export function dehardenJs(source, { filename = "input.js" } = {}) {
     .filter((l) => !/^\s*\/\/#?\s*sourceMappingURL=/.test(l))
     .join("\n")
     .replace(/\/\*[^*]*(runtime attestation boundary|decorative shadow runtime signal|apparent decompiler constant)[^*]*\*\/\n?/g, "");
+  // BLA 3.2.6 comment-scramble pass destroys every original comment and
+  // substitutes `<theme> (<6-hex>)` decoys from a fixed 5-theme pool. The
+  // original text is unrecoverable — but the identifiable decoys can go once
+  // the file is verified-hardened (the theme+hex shape is a decoy signature,
+  // never stripped from unverified input).
+  if (report.hardened) {
+    const themeRe = /(?:reconcile session epoch|derive ledger digest|normalize envelope frame|hydrate runtime cache|project quota policy) \([0-9a-f]{6}\)/;
+    const before = code;
+    code = code
+      .replace(new RegExp(`^\\s*//\\s*${themeRe.source}\\s*\\n?`, "gm"), "")
+      .replace(new RegExp(`\\/\\*\\s*${themeRe.source}\\s*\\*\\/\\n?`, "g"), "");
+    if (code !== before) {
+      const dropped = before.length - code.length;
+      report.decoyCommentsScrubbed = true;
+      report.decoysRemoved = (report.decoysRemoved ?? 0) + (before.match(new RegExp(themeRe.source, "g"))?.length ?? 1);
+    }
+  }
   report.recoveredStrings = [...report.recoveredStrings].sort();
   // best-degree recovery for BLA-destroyed identifier names: semantic
   // renaming — embedded original-name hints, init-expression evidence,
