@@ -77,6 +77,9 @@ const out = (n2) => path.join(WORK, n2);
 {
   const r = run([path.join(FIX, "empty.js"), "-o", out("q.js"), "--quiet"]);
   ok(r.status === 0 && r.stdout.trim() === "", "--quiet silences stdout");
+  // but an explicit `--report -` still wins — quiet only silences the dump
+  const r2 = run([path.join(FIX, "empty.js"), "-o", out("q2.js"), "--report", "-", "--quiet"]);
+  ok(r2.status === 0 && JSON.parse(r2.stdout).format === "js", "--report - overrides --quiet");
 }
 // --format override rescues extension-blind input ----------------------------
 {
