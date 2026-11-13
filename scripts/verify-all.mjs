@@ -34,6 +34,7 @@ const SUITES = [
   ["fuzz-asar", "scripts/fuzz-asar.mjs", false],
   ["fuzz-plist", "scripts/fuzz-plist.mjs", false],
   ["pyc", "scripts/test-pyc.mjs", false],
+  ["formats-extra", "scripts/test-formats-extra.mjs", false],
   ["detect-corpus", "test-fixtures/adversarial/detect/run.mjs", false],
   ["robustness", "scripts/robustness.mjs", false],
   ["js", "test-fixtures/adversarial/js/run-adversarial.mjs", true],
