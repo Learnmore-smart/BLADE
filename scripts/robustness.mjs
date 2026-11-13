@@ -11,7 +11,10 @@ import {
   scrubNative, scrubDex, scrubIl2cpp, scrubDotnet, scrubEvm, scrubPtx,
   scrubJvm, scrubPlistXml, scrubBplist, scrubPcap, scrubUf2, scrubBeam,
   scrubPyc, scrubZip, scrubPySource, scrubHtml, inspectSourcemap,
+  inspectBunfsSnapshot, inspectSidecarNote, inspectBlaManifest, inspectShieldHeader,
+  bunfsGraphEnd,
 } from "../src/trailer.mjs";
+import { scoreStructuralAnomaly } from "../src/recovery/canonical.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const HARD = path.join(ROOT, "test-fixtures", "hardened");
@@ -67,6 +70,13 @@ function exerciseAll(label, buf, ext = "") {
   check(`${label}: py`, () => scrubPySource(src));
   check(`${label}: html`, () => scrubHtml(src));
   check(`${label}: sourcemap`, () => inspectSourcemap(src));
+  check(`${label}: asar`, () => scrubAsar(buf));
+  check(`${label}: shield-header`, () => inspectShieldHeader(src));
+  check(`${label}: bunfs-snap`, () => inspectBunfsSnapshot(buf));
+  check(`${label}: sidecar-note`, () => inspectSidecarNote(buf));
+  check(`${label}: bla-manifest`, () => inspectBlaManifest(buf));
+  check(`${label}: bunfs-graph`, () => bunfsGraphEnd(buf));
+  check(`${label}: anomaly`, () => scoreStructuralAnomaly(buf, kind));
 }
 
 for (const [label, buf] of degenerates) exerciseAll(`degenerate:${label}`, buf);
