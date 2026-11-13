@@ -9,8 +9,11 @@ import path from "node:path";
 const ROOT = path.resolve(import.meta.dirname, "..");
 const VERBOSE = process.argv.includes("--verbose");
 const HAS_VENDOR_BLA = existsSync(path.join(ROOT, "vendor", "bla", "dist", "cli.js"));
+// the generated corpus (npm run fixtures -> test-fixtures/plain+hardened,
+// live-matrix output) is gitignored — a fresh clone must regenerate it
+const HAS_CORPUS = existsSync(path.join(ROOT, "test-fixtures", "hardened", "app.html"));
 
-// [name, script, needsVendorBla]
+// [name, script, needsVendorBla | "corpus"]
 const SUITES = [
   ["core", "scripts/verify.mjs", false],
   ["anomaly", "scripts/test-anomaly.mjs", false],
@@ -18,33 +21,33 @@ const SUITES = [
   ["evaluator", "scripts/test-evaluator.mjs", false],
   ["name-recovery", "scripts/test-name-recovery.mjs", false],
   ["precision", "scripts/test-precision.mjs", false],
-  ["fuzz-js", "scripts/fuzz-js.mjs", false],
+  ["fuzz-js", "scripts/fuzz-js.mjs", "corpus"],
   ["canonical", "scripts/test-canonical.mjs", false],
   ["manifest", "scripts/test-manifest.mjs", false],
   ["salvage", "scripts/test-salvage.mjs", false],
-  ["gates", "scripts/test-gates.mjs", false],
+  ["gates", "scripts/test-gates.mjs", "corpus"],
   ["sidecar", "scripts/test-sidecar.mjs", false],
   ["fuses", "scripts/test-fuses.mjs", false],
-  ["fuzz-wasm", "scripts/fuzz-wasm.mjs", false],
+  ["fuzz-wasm", "scripts/fuzz-wasm.mjs", "corpus"],
   ["fuzz-detect", "scripts/fuzz-detect.mjs", false],
   ["fuzz-zip", "scripts/fuzz-zip.mjs", false],
   ["fuzz-sqlite", "scripts/fuzz-sqlite.mjs", false],
-  ["fuzz-native", "scripts/fuzz-native.mjs", false],
-  ["fuzz-formats", "scripts/fuzz-formats.mjs", false],
+  ["fuzz-native", "scripts/fuzz-native.mjs", "corpus"],
+  ["fuzz-formats", "scripts/fuzz-formats.mjs", "corpus"],
   ["leb", "scripts/test-leb.mjs", false],
   ["ev-fold", "scripts/test-ev-fold.mjs", false],
-  ["deharden-api", "scripts/test-deharden-api.mjs", false],
+  ["deharden-api", "scripts/test-deharden-api.mjs", "corpus"],
   ["shield-matrix", "scripts/test-shield-matrix.mjs", false],
-  ["text-scrub", "scripts/test-text-scrub.mjs", false],
+  ["text-scrub", "scripts/test-text-scrub.mjs", "corpus"],
   ["fuzz-asar", "scripts/fuzz-asar.mjs", false],
   ["fuzz-plist", "scripts/fuzz-plist.mjs", false],
-  ["pyc", "scripts/test-pyc.mjs", false],
-  ["formats-extra", "scripts/test-formats-extra.mjs", false],
+  ["pyc", "scripts/test-pyc.mjs", "corpus"],
+  ["formats-extra", "scripts/test-formats-extra.mjs", "corpus"],
   ["detect-corpus", "test-fixtures/adversarial/detect/run.mjs", false],
   ["cli-flags", "scripts/test-cli-flags.mjs", false],
   ["contract", "scripts/test-contract.mjs", false],
   ["detect-audit", "scripts/audit-detect.mjs", false],
-  ["robustness", "scripts/robustness.mjs", false],
+  ["robustness", "scripts/robustness.mjs", "corpus"],
   ["js", "test-fixtures/adversarial/js/run-adversarial.mjs", true],
   ["js-324", "test-fixtures/adversarial/js/v324/run.mjs", false],
   ["asar", "test-fixtures/adversarial/asar/run.mjs", true],
@@ -71,7 +74,11 @@ const SUITES = [
 
 const results = [];
 for (const [name, script, needsVendor] of SUITES) {
-  if (needsVendor && !HAS_VENDOR_BLA) {
+  if (needsVendor === "corpus" && !HAS_CORPUS) {
+    results.push({ name, status: "skip", detail: "needs generated corpus (npm run fixtures — requires vendor/bla)" });
+    continue;
+  }
+  if (needsVendor === true && !HAS_VENDOR_BLA) {
     results.push({ name, status: "skip", detail: "needs vendor/bla (npm i --prefix vendor bla-agents@3.2.4)" });
     continue;
   }
