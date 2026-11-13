@@ -27,6 +27,8 @@ jobs:
         run: node test-fixtures/adversarial/detect/run.mjs
       - name: routing audit (strict)
         run: node scripts/audit-detect.mjs
+      - name: CLI flag contract
+        run: node scripts/test-cli-flags.mjs
       - name: robustness (crash-resistance)
         run: node scripts/robustness.mjs
       - name: unit suites (anomaly/evaluator/name-recovery/precision/canonical)
