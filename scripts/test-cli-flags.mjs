@@ -1,0 +1,97 @@
+// E2E contract for the CLI flag surface — exit codes, flag conflicts,
+// --dry-run side-effect freedom, --report -, stdin, --format overrides.
+// Usage: node scripts/test-cli-flags.mjs
+import { execFileSync, execSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
+
+const ROOT = path.resolve(import.meta.dirname, "..");
+const CLI = path.join(ROOT, "src", "cli.mjs");
+const FIX = path.join(ROOT, "test-fixtures", "adversarial", "detect");
+const WORK = path.join(ROOT, "dh3", "cli-flags");
+rmSync(WORK, { recursive: true, force: true });
+mkdirSync(WORK, { recursive: true });
+
+let n = 0, bad = 0;
+const ok = (cond, label) => { n++; if (!cond) { bad++; console.log("FAIL", label); } };
+const run = (args, input) => spawnSync(process.execPath, [CLI, ...args], { input, encoding: "utf8" });
+const out = (n2) => path.join(WORK, n2);
+
+// --help / --version ---------------------------------------------------------
+{
+  for (const f of ["--help", "-h"]) {
+    const r = run([f]);
+    ok(r.status === 0 && r.stdout.includes("--dry-run"), `help ${f}`);
+  }
+  const r = run(["--version"]);
+  ok(r.status === 0 && /^\d+\.\d+\.\d+/.test(r.stdout.trim()), "version prints semver");
+}
+// usage errors → exit 2 ------------------------------------------------------
+{
+  const cases = [
+    ["--bogus-flag"],                                   // unknown flag
+    ["--quiet", "--verbose", "-o", out("x"), path.join(FIX, "empty.js")], // conflict
+    ["-o", out("a"), "-o", out("b"), path.join(FIX, "empty.js")],         // dup -o
+    ["-o"],                                             // -o needs value
+    ["--format"],                                       // --format needs value
+    ["--format", "bogus", "-o", out("f"), path.join(FIX, "empty.js")],    // bad kind
+    [path.join(FIX, "nonexistent-xyz.js"), "-o", out("g")],               // missing input
+    ["-o", out("h")],                                   // no input at all
+  ];
+  for (const c of cases) {
+    const r = run(c);
+    ok(r.status === 2, `exit2 ${JSON.stringify(c).slice(0, 70)}`);
+  }
+}
+// stdin contract -------------------------------------------------------------
+{
+  const src = readFileSync(path.join(FIX, "plain.ts"));
+  const r1 = run(["-"], src);
+  ok(r1.status === 2 && /-o/.test(r1.stderr), "stdin requires -o");
+  const r2 = run(["-", "-o", out("stdin.js"), "--format", "js", "--quiet"], src);
+  ok(r2.status === 0 && existsSync(out("stdin.js")), "stdin + --format works");
+}
+// --dry-run: no artifact, report flagged -------------------------------------
+{
+  const rep = out("dry.json"), dst = out("dry-out.js");
+  const r = run([path.join(FIX, "empty.js"), "-o", dst, "--dry-run", "--report", rep, "--quiet"]);
+  ok(r.status === 0, "dry-run exit 0");
+  ok(!existsSync(dst), "dry-run writes no artifact");
+  const j = JSON.parse(readFileSync(rep, "utf8"));
+  ok(j.dryRun === true, "report.dryRun flag");
+  ok(/dry-run/.test(j.note ?? ""), "dry-run note in report");
+}
+// --dry-run on sqlite (path-based scrubber → temp-file path) ------------------
+{
+  const dst = out("dry.db");
+  const r = run([path.join(FIX, "real.db"), "-o", dst, "--dry-run", "--quiet"]);
+  ok(r.status === 0 && !existsSync(dst), "dry-run sqlite writes nothing");
+}
+// --report - : JSON on stdout -------------------------------------------------
+{
+  const r = run([path.join(FIX, "empty.js"), "-o", out("rep.js"), "--report", "-"]);
+  const j = JSON.parse(r.stdout.trim());
+  ok(r.status === 0 && j.format === "js", "--report - emits parseable JSON");
+}
+// --quiet suppresses stdout report -------------------------------------------
+{
+  const r = run([path.join(FIX, "empty.js"), "-o", out("q.js"), "--quiet"]);
+  ok(r.status === 0 && r.stdout.trim() === "", "--quiet silences stdout");
+}
+// --format override rescues extension-blind input ----------------------------
+{
+  const wasm = readFileSync(path.join(FIX, "valid.wasm"));
+  const bin = out("renamed.bin"); writeFileSync(bin, wasm);
+  const r = run([bin, "-o", out("w.out"), "--format", "wasm", "--quiet"]);
+  ok(r.status === 0, "--format wasm on .bin");
+}
+// duplicate --format / --report rejected --------------------------------------
+{
+  const r = run([path.join(FIX, "empty.js"), "-o", out("d"), "--format", "js", "--format", "js"]);
+  ok(r.status === 2, "dup --format rejected");
+  const r2 = run([path.join(FIX, "empty.js"), "-o", out("d2"), "--report", out("a"), "--report", out("b")]);
+  ok(r2.status === 2, "dup --report rejected");
+}
+
+console.log(`\n${n - bad}/${n} cli-flags checks passed`);
+process.exit(bad ? 1 : 0);

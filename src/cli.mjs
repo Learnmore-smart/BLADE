@@ -292,7 +292,12 @@ function main() {
     process.exit(1);
   }
 
-  if (dryRun) report.dryRun = true;
+  if (dryRun) {
+    report.dryRun = true;
+    if (!/dry-run/.test(report.note ?? "")) {
+      report.note = (report.note ? report.note + "; " : "") + "dry-run — no artifact written";
+    }
+  }
   report.input = input;
   report.output = output;
   report.format = kind;
