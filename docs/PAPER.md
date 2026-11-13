@@ -162,12 +162,12 @@ output where it passed on hardened); (5) adversarial fixture suites per
 format (cut-vs-keep assertions, residue sweeps); (6) the live REA MCP
 server as an end-to-end consumer.
 
-**Suite totals:** 50 verification suites in `scripts/verify-all.mjs`
-(19 module-level unit suites, 4 structural fuzzers, 27 e2e/adversarial
-harnesses), 370/370 live-matrix checks (378/378 with
-`--audit`), 270/270 robustness cases with 0 format rejections,
-30/30 ASAR adversarial cases, 24 JVM cases, 39 core checks,
-81/81 idempotency cases.
+**Suite totals:** 51 verification suites in `scripts/verify-all.mjs`
+(19 module-level unit suites, 5 structural/detection fuzzers,
+27 e2e/adversarial harnesses), 370/370 live-matrix checks
+(378/378 with `--audit`), 316/316 robustness cases with 0 format
+rejections, 30/30 ASAR adversarial cases, 24 JVM cases, 39 core
+checks, 164/164 idempotency cases.
 
 ## 7. Live REA result
 
