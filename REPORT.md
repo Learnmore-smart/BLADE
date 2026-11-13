@@ -983,6 +983,30 @@ de-hardening bugs:
 - `--report -` precedence over `--quiet` pinned: an explicit stdout
   report request wins over silence; 33 cli-flag checks total.
 
+### Round 19 — marker-free emission shapes reach every container gate
+
+- `report.hardened` truth on mutation: `finishEarly` returned
+  `hardened:false` on files it had just decrypted — now flips true when
+  `preChanged`/`decryptedStrings > 0` proves machinery was removed.
+- `blaEmissionShapeHints()` exported: the cheap literal prefilters
+  (encrypt-strings stub, self-seal, bind-scope, asar preamble) are now
+  shared by `dehardenJs` AND every container member gate — HTML inline
+  scripts, ZIP `.js/.cjs` members, ASAR entries, sourcemap companions.
+  Verified end-to-end: real `bla_encrypt_strings` output inside
+  `panel.html` and a `.cjs` zip member both recover the sealed literal
+  byte-exact (`innerJsDehardened`, `scriptsDehardened` report fields).
+- Real-emission fixtures: `src-10-bind-scope.js` (actual
+  `applyBindScope` output — IIFE removed, original restored, exec-true)
+  and `case9-encrypt-strings.html` (real `encryptStrings` output).
+- `fuzz-sqlite` found a real crash: scrambled file-format version bytes
+  open the db read-only → unguarded `VACUUM` threw. Now degrades to a
+  report note. `fuzz-zip`/`fuzz-native`/`fuzz-formats`/`fuzz-detect`
+  added — every scrubber + the routing surface sits under mutation
+  coverage (55 suites, ~5900 checks).
+- MCP-only emitters audited: `bla_encrypt_strings` and `bla_bind_scope`
+  never pass through the CLI artifact flow but produce real hardened
+  files — both now recovered and pinned.
+
 ## Verification
 
 `node scripts/verify.mjs` — **38 checks, all passing**:
