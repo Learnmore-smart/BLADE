@@ -68,6 +68,44 @@ All notable changes to BLADE are documented here. The format follows
   `detectOpaqueSeedVariants`, `RuntimeCounterShield`, `makeEvaluator`,
   `inspectBlaManifest`, `DetectedKind`).
 
+### Added
+
+- `scripts/fuzz-detect.mjs` — detection-surface mutator: 106 corpus
+  fixtures × 6 mutations × extension-variants through `detect()` +
+  companion probes (`sniffEmbeddedPayload`, `bunfsGraphEnd`,
+  `looksLikeZip`, `jvmClassLooksValid`, `scoreStructuralAnomaly`).
+  2520 checks; routing never throws, always returns a known kind.
+- `scripts/test-contract.mjs` — all 58 public exports probed with null
+  first args; raw property-access crashes are permanent failures.
+- `scripts/test-cli-flags.mjs` — 33 flag e2e checks (exit-2 contracts,
+  conflicts, reserved device names, stdin/`-o` pairing, `--dry-run`,
+  `--report -` precedence over `--quiet`, `--format` + pcapng alias).
+- Detect corpus completed: every `KNOWN_KINDS` route now has fixtures —
+  106 fixtures / 212 route+CLI checks (added il2cpp, pcapng, uf2,
+  sidecar-note, bunfs-snapshot + real `emit-headers` artifacts).
+- `robustness.mjs` widened to `inspect*`/anomaly helpers — 316 probes.
+- `audit-detect.mjs` gates by default (exits 1 on crash/misroute/
+  trailer-survival); `--info` for exploratory runs. Wired into
+  verify-all + CI. verify-all now gates **51 suites**.
+
+### Fixed
+
+- `writeU32Leb` silently wrapped out-of-range input (`-1`→`0xFFFFFFFF`,
+  `2**32`→`0`, `NaN`→`0`, `1.5`→`1`) — range-validated with a typed
+  RangeError; `readU32Leb` rejects negative offsets.
+- API input contract normalized: all public exports fail fast with a
+  typed `TypeError` naming the expected input via shared
+  `requireInput` guards — no more raw `Cannot read properties of null`.
+- `audit-detect` `NATIVE_TRAILER` was a `|`-separated synthetic BLA
+  never emits — replaced with the real `\0[BLA-NATIVE-SHIELD-V1]\0`
+  + sibling-record shape; EXPECT map synced on 15 stale entries.
+- Fixture-generator churn: `real.db` regenerated every audit run
+  (header-counter drift → dirty tree); sqlite suite `freshDb` wiped
+  committed WAL sidecars — both now preserve committed bytes.
+- `report.dryRun` + "no artifact written" note land on every route.
+- `idempotency` `normalize()` RangeError on short non-sqlite `.db`
+  passthroughs masked as SKIP — fixed (164 idempotent, 0 unstable).
+
 ### Security
 
 - Self-hardening pass over every parser and the CLI (hostile artifacts are
