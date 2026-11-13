@@ -45,3 +45,5 @@ jobs:
         run: node test-fixtures/adversarial/asar/run.mjs
       - name: idempotency
         run: node scripts/idempotency.mjs
+      - name: BLA self-audit (adversary scorer confirms exposure flip)
+        run: node scripts/bla-self-audit.mjs

@@ -162,12 +162,15 @@ output where it passed on hardened); (5) adversarial fixture suites per
 format (cut-vs-keep assertions, residue sweeps); (6) the live REA MCP
 server as an end-to-end consumer.
 
-**Suite totals:** 55 verification suites in `scripts/verify-all.mjs`
+**Suite totals:** 56 verification suites in `scripts/verify-all.mjs`
 (19 module-level unit suites, 9 structural/detection fuzzers,
-27 e2e/adversarial harnesses), 370/370 live-matrix checks
-(378/378 with `--audit`), 316/316 robustness cases with 0 format
+28 e2e/adversarial harnesses), 370/370 live-matrix checks
+(463/463 with `--with-flags`), 316/316 robustness cases with 0 format
 rejections, 30/30 ASAR adversarial cases, 24 JVM cases, 39 core
-checks, 164/164 idempotency cases.
+checks, 164/164 idempotency cases — and a `bla-self-audit` gate where
+BLA's own `audit --json` scores cleaned artifacts UNPROTECTED
+(exposure 60+) against BLA_PROTECTED (exposure ≤25) on the hardened
+inputs.
 
 ## 7. Live REA result
 
