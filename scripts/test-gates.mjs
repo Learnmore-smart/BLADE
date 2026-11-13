@@ -130,6 +130,13 @@ extern void enclave_tarpit_fn_0(void);
   ok(bz?.kind === "zip" && bz.offset === 7, "Buffer input -> zip@7");
   // non-string non-Buffer inputs must not throw (was TypeError)
   ok(sniffEmbeddedPayload(null) === null && sniffEmbeddedPayload(42) === null, "null/number -> null");
+  // dehardenJs/looksBlaHardened fail fast with a clear contract error
+  let threw = null;
+  try { looksBlaHardened(null); } catch (e) { threw = e; }
+  ok(threw instanceof TypeError && /source string/.test(threw.message), "looksBlaHardened(null) -> clear TypeError");
+  threw = null;
+  try { dehardenJs(Buffer.from("x")); } catch (e) { threw = e; }
+  ok(threw instanceof TypeError && /source string/.test(threw.message), "dehardenJs(Buffer) -> clear TypeError");
 }
 
 console.log(`${pass} passed, ${fail} failed`);

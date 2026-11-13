@@ -66,6 +66,9 @@ const RUNTIME_MARKERS = /_shadowVault_|decorative-deception-signal|__REA_CDP_GUA
 // detection only sees code positions (identifiers, keywords). Marker-shaped
 // text inside a real file's literals must not flip the hardened gate.
 function maskJsLiterals(src) {
+  if (typeof src !== "string") {
+    throw new TypeError(`BLADE js helpers expect a source string, got ${src === null ? "null" : Buffer.isBuffer(src) ? "Buffer" : typeof src}`);
+  }
   const out = src.split("");
   const blank = (a, b) => { for (let k = a; k < b && k < src.length; k++) if (out[k] !== "\n") out[k] = " "; };
   const REGEX_PREV = new Set(["(", "[", "{", ",", "=", ":", ";", "!", "&", "|", "?", "+", "-", "*", "%", "~", "^", "<", ">", "\n"]);
