@@ -25,6 +25,8 @@ jobs:
         run: node scripts/test-detect.mjs
       - name: detect corpus (route + cli)
         run: node test-fixtures/adversarial/detect/run.mjs
+      - name: routing audit (strict)
+        run: node scripts/audit-detect.mjs
       - name: robustness (crash-resistance)
         run: node scripts/robustness.mjs
       - name: unit suites (anomaly/evaluator/name-recovery/precision/canonical)
