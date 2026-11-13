@@ -946,6 +946,16 @@ de-hardening bugs:
 - Idempotency sweep grew to the detect corpus; found + fixed a
   `normalize()` RangeError masking non-db `.db` passthroughs as SKIP —
   164 stable, 0 unstable.
+- API input contract normalized end-to-end: every public export (all
+  58) now fails fast with a typed `TypeError` naming the expected
+  input — scrubbers, detectors, inspectors, scorers, digest helpers.
+  `test-contract.mjs` pins the contract permanently: null first-arg
+  must return gracefully or throw deliberately; raw property-access
+  crashes are permanent failures.
+- Fixture sidecar churn closed in the sqlite suite too: `freshDb`
+  wiped + rebuilt every fixture per run — 08b's committed `-shm`/`-wal`
+  carry connection-dependent bytes. New `preserve` flag keeps committed
+  WAL inputs read-only (same contract as the audit's `real.db` fix).
 - New `test-cli-flags.mjs` e2e suite (32 checks): exit-2 contracts,
   flag conflicts, reserved device names, stdin/`-o` pairing,
   `--dry-run` side-effect freedom (buffer + path scrubbers),
