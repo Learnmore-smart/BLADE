@@ -121,6 +121,32 @@ const out = (n2) => path.join(WORK, n2);
   const r2 = run([plain, "-o", out("x2.out")]);
   ok(r2.status === 1 && !r2.stderr.includes("embedded"), "bare unknown-format error on signature-free input");
 }
+// --sweep-siblings: BLA decoy siblings beside the input ----------------------
+{
+  // real ELF + a planted bunfs decoy sibling (committed fixture shape)
+  const elf = out("tool.elf"); writeFileSync(elf, readFileSync(path.join(FIX, "blob-elf.bin")));
+  const sib = elf + ".bunfs-snapshot";
+  writeFileSync(sib, readFileSync(path.join(FIX, "app.bunfs-snapshot")));
+  const report = (r) => JSON.parse(r.stdout);
+
+  // without the flag: reported, sibling untouched
+  const before = readFileSync(sib);
+  const r1 = run([elf, "-o", out("s1.out"), "--report", "-", "--quiet"]);
+  const d1 = report(r1).siblingDecoys?.[0];
+  ok(r1.status === 0 && d1?.kind === "bunfs-snapshot" && /reported/.test(d1.action ?? ""), "sibling reported without flag");
+  ok(readFileSync(sib).equals(before), "sibling untouched without flag");
+
+  // with the flag: tombstoned in place, decoy bytes gone
+  const r2 = run([elf, "-o", out("s2.out"), "--report", "-", "--quiet", "--sweep-siblings"]);
+  const d2 = report(r2).siblingDecoys?.[0];
+  ok(d2?.action === "tombstoned" && readFileSync(sib).toString("latin1").includes("[BLADE]"), "sibling tombstoned with flag");
+
+  // dry-run + flag: reports would-tombstone but writes nothing — restore decoy first
+  writeFileSync(sib, readFileSync(path.join(FIX, "app.bunfs-snapshot")));
+  const r3 = run([elf, "-o", out("s3.out"), "--report", "-", "--quiet", "--sweep-siblings", "--dry-run"]);
+  const d3 = report(r3).siblingDecoys?.[0];
+  ok(d3?.action === "would-tombstone" && readFileSync(sib).equals(before), "dry-run sibling: reported, not written");
+}
 
 console.log(`\n${n - bad}/${n} cli-flags checks passed`);
 process.exit(bad ? 1 : 0);

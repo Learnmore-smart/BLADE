@@ -43,6 +43,10 @@ options:
   --quiet            suppress the report dump on stdout
   --verbose          never truncate the report on stdout
   --dry-run          analyze only — write no artifact or sidecar files
+  --sweep-siblings   tombstone BLA decoy siblings planted next to the input
+                     (<input>.bunfs-snapshot, .bla-sidecar.v1.json,
+                     .bla-manifest.json) — reported always, written only
+                     with this flag
   --help, -h         show this text
   --version          print the blade version
 
@@ -62,6 +66,7 @@ function main() {
   const quiet = args.includes("--quiet");
   const verbose = args.includes("--verbose");
   const dryRun = args.includes("--dry-run");
+  const sweepSiblings = args.includes("--sweep-siblings");
   const writeOut = dryRun ? () => {} : (p, c) => {
     try {
       mkdirSync(dirname(p), { recursive: true });
@@ -72,7 +77,7 @@ function main() {
     }
   };
   const VALUE_FLAGS = new Set(["-o", "--report", "--format"]);
-  const FLAG_SET = new Set(["-o", "--report", "--format", "--quiet", "--verbose", "--dry-run", "--help", "-h", "--version", "-"]);
+  const FLAG_SET = new Set(["-o", "--report", "--format", "--quiet", "--verbose", "--dry-run", "--sweep-siblings", "--help", "-h", "--version", "-"]);
   if (args.includes("--quiet") && args.includes("--verbose")) {
     console.error("blade: --quiet and --verbose are mutually exclusive");
     process.exit(2);
@@ -343,6 +348,34 @@ function main() {
     const a = output + ".blade-counter.js", n = output + ".blade-cdp-notes.md", s = output + ".blade-tee-stub.js";
     writeOut(a, cs.fridaScript); writeOut(n, cs.cdpNotes); writeOut(s, cs.teeStubSurface);
     report.runtimeCounterShield = { fridaScript: a, cdpNotes: n, teeStubSurface: s, hints, families: cs.families };
+  }
+
+  // Sibling-decoy sweep: BLA plants <input>.bunfs-snapshot / .bla-sidecar.v1.json
+  // / .bla-manifest.json decoys BESIDE the protected binary — cleaning the
+  // binary alone leaves the decoys in the analyst's directory. Always report
+  // their presence; tombstone them only under --sweep-siblings.
+  if (!stdin && typeof input === "string") {
+    const SIBLING_EXTS = [".bunfs-snapshot", ".bla-sidecar.v1.json", ".bla-manifest.json"];
+    const found = [];
+    for (const sfx of SIBLING_EXTS) {
+      const sib = input + sfx;
+      if (!existsSync(sib)) continue;
+      const sbuf = readFileSync(sib);
+      const skind = detect(sbuf, "");
+      const TOMBSTONES = {
+        "bunfs-snapshot": bunfsTombstone,
+        "sidecar-note": sidecarNoteTombstone,
+        "bla-manifest": () => blaManifestTombstone(undefined),
+      };
+      const entry = { path: sib, kind: skind, bytes: sbuf.length };
+      if (TOMBSTONES[skind]) {
+        if (dryRun) entry.action = "would-tombstone";
+        else if (sweepSiblings) { writeOut(sib, TOMBSTONES[skind]()); entry.action = "tombstoned"; }
+        else entry.action = "reported (use --sweep-siblings to neutralize)";
+      } else entry.action = "kept (not a recognized BLA sidecar)";
+      found.push(entry);
+    }
+    if (found.length) report.siblingDecoys = found;
   }
 
   const json = JSON.stringify(report, null, 2);
