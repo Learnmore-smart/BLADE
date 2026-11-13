@@ -1051,6 +1051,22 @@ de-hardening bugs:
   `cp -r` missed the npm-tarball layout), and the corpus is generated
   before corpus-dependent suites — CI had never actually run it.
 
+### Round 21 — the adversary scores its own defeat + sibling sweep
+
+- `scripts/bla-self-audit.mjs` — protects fixtures at bankrupt, cleans
+  them, then runs BLA's own `audit --json` and `verify --json` on all
+  three states. BLA itself certifies the collapse: `BLA_PROTECTED` →
+  `UNPROTECTED` (js 2→93 exposure, py →84, elf →81) and
+  `defenseScore 92 → 2` with all five defense invariants failing —
+  `verify` exits 2 on failure while still emitting JSON (read from the
+  thrown error's stdout). 25/25 on js/py/elf/pe/dex; wasm skipped
+  (BLA has no wasm scorer). First `"both"`-gated suite.
+- `--sweep-siblings`: `protectTarget` plants `<out>.bunfs-snapshot` /
+  `.bla-sidecar.v1.json` / `.bla-manifest.json` decoys next to EOF-
+  sensitive binaries — cleaning the named file left the directory
+  booby-trapped. The CLI now always reports `siblingDecoys[]` and
+  tombstones them in place under the flag (cli-flags 39/39).
+
 ## Verification
 
 `node scripts/verify.mjs` — **38 checks, all passing**:

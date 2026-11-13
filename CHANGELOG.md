@@ -7,6 +7,18 @@ All notable changes to BLADE are documented here. The format follows
 
 ### Added
 
+- `--sweep-siblings` — the CLI discovers BLA decoy siblings planted
+  beside the input (`<input>.bunfs-snapshot`, `.bla-sidecar.v1.json`,
+  `.bla-manifest.json`), always reports them in
+  `report.siblingDecoys[]`, and tombstones them in place under the
+  flag; `--dry-run` reports `would-tombstone`.
+- `scripts/bla-self-audit.mjs` — the adversary's own scorer as a gate:
+  `bla audit --json` + `bla verify --json` on protect→clean pairs must
+  flip (BLA_PROTECTED→UNPROTECTED, defenseScore 92→2). 25/25 wired
+  into verify-all + CI.
+- `detectDetailed(buf, ext)` — structured `{kind, embedded}` variant
+  of `detect()`; `sniffEmbeddedPayload` relocated to zero-import leaf
+  `src/embedded.mjs` (re-exported by js-deharden for back-compat).
 - `scripts/vendor-bla.mjs` — reproducible vendor bootstrap: installs
   pinned `bla-agents@3.2.4` then junctions/copies it into `vendor/bla/`
   (the layout every harness probes). `npm i --prefix vendor` alone
