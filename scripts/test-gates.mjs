@@ -125,6 +125,11 @@ extern void enclave_tarpit_fn_0(void);
   ok(wasm?.kind === "wasm", "wasm polyglot -> wasm");
   // magic at offset 0 is a real binary, not an embedded payload
   ok(sniffEmbeddedPayload("PK\x03\x04lead") === null, "leading magic -> null");
+  // Buffer input (binary-path callers) — latin1 preserves bytes 1:1
+  const bz = sniffEmbeddedPayload(Buffer.concat([Buffer.from("code();"), Buffer.from([0x50, 0x4b, 0x03, 0x04])]));
+  ok(bz?.kind === "zip" && bz.offset === 7, "Buffer input -> zip@7");
+  // non-string non-Buffer inputs must not throw (was TypeError)
+  ok(sniffEmbeddedPayload(null) === null && sniffEmbeddedPayload(42) === null, "null/number -> null");
 }
 
 console.log(`${pass} passed, ${fail} failed`);

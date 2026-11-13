@@ -393,11 +393,15 @@ function numTableInit(init) {
  *  Used to flag text+binary polyglots that carry no BLA evidence.
  *  @param {string} source @returns {{kind:string,offset:number}|null} */
 export function sniffEmbeddedPayload(source) {
+  // Accept Buffer too — callers from binary paths shouldn't need to
+  // know the probe is string-based (latin1 preserves byte values 1:1).
+  const text = typeof source === "string" ? source
+    : Buffer.isBuffer(source) ? source.toString("latin1") : "";
   const sigs = [
     ["zip", "PK\x03\x04"], ["elf", "\x7fELF"], ["wasm", "\x00asm"], ["dex", "dex\n035"],
   ];
   for (const [kind, sig] of sigs) {
-    const at = source.indexOf(sig);
+    const at = text.indexOf(sig);
     if (at > 0) return { kind, offset: at };
   }
   return null;
