@@ -1735,8 +1735,12 @@ export function scrubZip(buf, depth = 0) {
         const src = e.data.toString("utf8");
         if (looksBlaHardened(src) || Object.values(blaEmissionShapeHints(src)).some(Boolean)) {
           const r = dehardenJs(src, { filename: e.name });
-          jsReports.push(r.report);
-          kept.push({ ...e, data: Buffer.from(r.code, "utf8") });
+          if (r.report.hardened) {
+            jsReports.push(r.report);
+            kept.push({ ...e, data: Buffer.from(r.code, "utf8") });
+          } else {
+            kept.push(e); // shape-hint passthrough: keep member byte-exact
+          }
           continue;
         }
       } catch { /* unparseable member — keep verbatim */ }
@@ -2120,6 +2124,9 @@ export function scrubHtml(text) {
       failed++;
       return m;
     }
+    // a shape-hint passthrough (plain Uint8Array/map code, no verified
+    // machinery) must keep the original bytes — not babel-regenerated text
+    if (!r.report.hardened) return m;
     dehardened++;
     const cleaned = r.code.trim();
     // bootstrap script is pure decoy (original had no executable scripts)

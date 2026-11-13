@@ -162,8 +162,12 @@ export function scrubAsar(buf, opts = {}) {
       const src = f.content.toString("utf8");
       if (looksBlaHardened(src) || Object.values(blaEmissionShapeHints(src)).some(Boolean)) {
         const r = dehardenJs(src, { filename: f.path });
-        finalContent.set(f.path, Buffer.from(r.code, "utf8"));
-        jsReports.push(r.report);
+        // only verified-machinery output replaces the member — a shape-hint
+        // passthrough must stay byte-exact, not babel-reformatted
+        if (r.report.hardened) {
+          finalContent.set(f.path, Buffer.from(r.code, "utf8"));
+          jsReports.push(r.report);
+        }
       }
     }
   }
