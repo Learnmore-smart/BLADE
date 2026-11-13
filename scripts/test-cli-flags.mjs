@@ -84,6 +84,9 @@ const out = (n2) => path.join(WORK, n2);
   const bin = out("renamed.bin"); writeFileSync(bin, wasm);
   const r = run([bin, "-o", out("w.out"), "--format", "wasm", "--quiet"]);
   ok(r.status === 0, "--format wasm on .bin");
+  // kind alias: pcapng → pcap scrubber
+  const r2 = run([path.join(FIX, "capture.pcapng"), "-o", out("p.out"), "--format", "pcapng", "--quiet"]);
+  ok(r2.status === 0, "--format pcapng alias");
 }
 // duplicate --format / --report rejected --------------------------------------
 {

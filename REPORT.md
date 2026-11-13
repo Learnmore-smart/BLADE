@@ -946,6 +946,13 @@ de-hardening bugs:
 - Idempotency sweep grew to the detect corpus; found + fixed a
   `normalize()` RangeError masking non-db `.db` passthroughs as SKIP —
   164 stable, 0 unstable.
+- New `test-cli-flags.mjs` e2e suite (32 checks): exit-2 contracts,
+  flag conflicts, reserved device names, stdin/`-o` pairing,
+  `--dry-run` side-effect freedom (buffer + path scrubbers),
+  `--report -`, `--format` overrides + pcapng alias.
+- `report.dryRun` + "no artifact written" note now land on every
+  route, not just sqlite; `sniffEmbeddedPayload` accepts Buffer/
+  non-string inputs without throwing.
 
 ## Verification
 
