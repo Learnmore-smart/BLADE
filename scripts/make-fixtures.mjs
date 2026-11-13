@@ -1,5 +1,5 @@
 // Build plain (unprotected) test artifacts for the BLADE eval corpus.
-import { mkdirSync, rmSync, writeFileSync, copyFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync, copyFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
@@ -9,11 +9,40 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const plain = join(root, "test-fixtures", "plain");
 mkdirSync(plain, { recursive: true });
 
-// ---------- 1. Electron bridge JS (copy of BLA example) ----------
-copyFileSync(
-  join(root, "vendor", "bla", "examples", "notion-electron-bridge", "electron-bridge.js"),
-  join(plain, "electron-bridge.js"),
-);
+// ---------- 1. Electron bridge JS ----------
+// Prefer BLA's vendored example when vendor/bla is a repo checkout; the npm
+// tarball ships only dist/, so fall back to an equivalent self-contained bridge.
+{
+  const vendored = join(root, "vendor", "bla", "examples", "notion-electron-bridge", "electron-bridge.js");
+  if (existsSync(vendored)) {
+    copyFileSync(vendored, join(plain, "electron-bridge.js"));
+  } else {
+    writeFileSync(join(plain, "electron-bridge.js"), `const { contextBridge, ipcRenderer, ipcMain } = require("electron");
+
+function setupPreloadClipboardBridge() {
+  contextBridge.exposeInMainWorld("notionClipboard", {
+    readRichBlocks: () => ipcRenderer.invoke("notion:clipboard:read-rich"),
+    writeRichBlocks: (blocks) => ipcRenderer.invoke("notion:clipboard:write-rich", blocks),
+    syncSelection: (range) => ipcRenderer.send("notion:clipboard:selection-sync", range),
+  });
+}
+
+function setupMainClipboardHandlers(blockStore) {
+  ipcMain.handle("notion:clipboard:read-rich", async () => {
+    await fetch("/api/v1/clipboard/blocks");
+    return blockStore.get("blocks") || [];
+  });
+
+  ipcMain.handle("notion:clipboard:write-rich", async (_event, blocks) => {
+    blockStore.set("blocks", blocks);
+    return { saved: true, count: Array.isArray(blocks) ? blocks.length : 0 };
+  });
+}
+
+module.exports = { setupPreloadClipboardBridge, setupMainClipboardHandlers };
+`);
+  }
+}
 
 // ---------- 2. License validator JS (real business logic with literals) ----------
 writeFileSync(
