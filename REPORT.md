@@ -923,6 +923,30 @@ de-hardening bugs:
   regex anchors across 7 families resolve, benign hints fire nothing,
   empty input emits the conservative full surface.
 
+### Round 17 — audit gating, fixture-generator hygiene, corpus completeness
+
+- `audit-detect` now gates: exits non-zero on crashes, misroutes, and
+  trailer survival (`--info` for exploratory mode). Wired into
+  `verify-all` (48 suites) and CI.
+- The audit's `NATIVE_TRAILER` constant was a `|`-separated synthetic
+  BLA's real emission could never produce — replaced with the actual
+  `\0[BLA-NATIVE-SHIELD-V1]\0.dep-v0\0` + dense sibling-record shape.
+  Fat-Mach-O probes now verify byte-exact stripping of the true trailer.
+- The audit's EXPECT map was stale on 15 entries (whole-buf BSJB scan,
+  safetensors rescue sniffs, `.db` ext fallback, CLI filename routes) —
+  synced to validated behavior; unclassified rows report soft, not
+  false misroutes.
+- Fixture-generator hygiene: `real.db` regeneration bumped sqlite header
+  counters every run (dirty tree) → now creates only when missing.
+- Corpus completeness: detect corpus covers every `KNOWN_KINDS` route —
+  106 fixtures / 212 route+cli checks (added il2cpp magic, pcapng SHB,
+  uf2 dual-magic, sidecar-entangle note, bunfs-snapshot graph).
+- Real `bla emit-headers` artifacts (`bla_shield.{h,rs,go}`) moved out
+  of dead storage into the gated corpus.
+- Idempotency sweep grew to the detect corpus; found + fixed a
+  `normalize()` RangeError masking non-db `.db` passthroughs as SKIP —
+  164 stable, 0 unstable.
+
 ## Verification
 
 `node scripts/verify.mjs` — **38 checks, all passing**:
