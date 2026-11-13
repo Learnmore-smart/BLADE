@@ -2204,6 +2204,7 @@ export const BUNFS_TRAILER = B("\n---- Bun! ----\n");
 /** Locate the trailing bunfs module-graph sentinel's payload span, or 0.
  *  @param {Buffer} buf @returns {number} */
 export function bunfsGraphEnd(buf) {
+  requireInput(buf, "buf", "bunfsGraphEnd");
   const size = buf.length, t = BUNFS_TRAILER.length, suffix = t + 32;
   if (size >= suffix && buf.subarray(size - t, size).equals(BUNFS_TRAILER)) return size;
   if (size >= suffix + 8 && buf.subarray(size - 8 - t, size - 8).equals(BUNFS_TRAILER)) return size - 8;
@@ -2216,6 +2217,7 @@ const BUNFS_DECOY_MARKERS = [
 /** Inspect a standalone .bunfs-snapshot decoy graph (pure honeypot).
  *  @param {Buffer} buf @returns {object} inspection report */
 export function inspectBunfsSnapshot(buf) {
+  requireInput(buf, "buf", "inspectBunfsSnapshot");
   const end = bunfsGraphEnd(buf);
   const latin = buf.toString("latin1");
   const report = {

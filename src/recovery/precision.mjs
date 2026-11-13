@@ -419,6 +419,7 @@ const nameEntropy = (name) => {
  * @returns {Array<{name:string,score:number,verdict:string,reasons:string[]}>}
  */
 export function scoreSqliteObjects(objects) {
+  if (!Array.isArray(objects)) throw new TypeError(`scoreSqliteObjects expects an array, got ${objects === null ? "null" : typeof objects}`);
   return objects.map((o) => {
     const reasons = [];
     let score = 0;

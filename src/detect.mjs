@@ -23,6 +23,7 @@ import {
  *   or "unknown"
  */
 export function detect(buf, ext) {
+  if (!Buffer.isBuffer(buf)) throw new TypeError(`detect expects a Buffer, got ${buf === null ? "null" : typeof buf}`);
   if (buf.length >= 8 && buf.readUInt32LE(0) === 0x6d736100) return "wasm";
   if (buf.length >= 16 && buf.toString("ascii", 0, 15) === "SQLite format 3") return "sqlite";
   if (buf.length >= 4 && buf.toString("ascii", 0, 4) === "GGUF") return "gguf";

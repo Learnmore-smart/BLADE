@@ -1367,6 +1367,7 @@ function identifierDensity(text) {
  * @returns {{ score: number, signals: string[] }}
  */
 export function scoreStructuralAnomaly(buf, formatHint) {
+  if (!Buffer.isBuffer(buf)) throw new TypeError(`scoreStructuralAnomaly expects a Buffer, got ${buf === null ? "null" : typeof buf}`);
   const signals = [];
   let score = 0;
   const n = buf.length;
