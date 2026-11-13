@@ -29,8 +29,14 @@ The vendored BLA source (used by fixture generators) is gitignored. To
 reproduce it:
 
 ```bash
-npm install --prefix vendor --no-save bla-agents@3.2.4
-cp -r vendor/node_modules/bla-agents vendor/bla
+node scripts/vendor-bla.mjs          # installs bla-agents@3.2.4 -> vendor/bla
+```
+
+Then regenerate the plain + hardened corpora:
+
+```bash
+npm run fixtures                   # test-fixtures/plain (27 artifacts)
+npm run fixtures:harden            # bla protect sweep -> test-fixtures/hardened
 ```
 
 ## Adding support for a new BLA defense

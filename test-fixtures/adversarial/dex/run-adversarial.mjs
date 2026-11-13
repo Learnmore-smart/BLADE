@@ -17,6 +17,10 @@ const repo = join(here, "..", "..", "..");
 const outDir = join(here, "out");
 const cleanDir = join(here, "cleaned");
 mkdirSync(cleanDir, { recursive: true });
+// out/ is gitignored — regenerate fixtures on a fresh clone
+if (!existsSync(outDir)) {
+  execFileSync(process.execPath, [join(here, "gen-fixtures.mjs")], { stdio: "inherit" });
+}
 
 const MARKER = Buffer.from("[BLA-DEX-SHIELD-V1]", "latin1");
 const XREF = Buffer.from("BLA-DEX-XREF-V1", "latin1");

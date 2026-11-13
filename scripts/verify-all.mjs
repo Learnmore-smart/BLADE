@@ -79,7 +79,7 @@ for (const [name, script, needsVendor] of SUITES) {
     continue;
   }
   if (needsVendor === true && !HAS_VENDOR_BLA) {
-    results.push({ name, status: "skip", detail: "needs vendor/bla (npm i --prefix vendor bla-agents@3.2.4)" });
+    results.push({ name, status: "skip", detail: "needs vendor/bla (node scripts/vendor-bla.mjs)" });
     continue;
   }
   const t0 = Date.now();

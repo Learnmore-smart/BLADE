@@ -17,6 +17,10 @@ const repo = join(here, "..", "..", "..");
 const outDir = join(here, "out");
 const cleanDir = join(here, "cleaned");
 mkdirSync(cleanDir, { recursive: true });
+// out/ is gitignored — regenerate fixtures on a fresh clone
+if (!existsSync(outDir)) {
+  execFileSync(process.execPath, [join(here, "gen-fixtures.mjs")], { stdio: "inherit" });
+}
 
 const SHA1 = (b) => createHash("sha1").update(b).digest();
 const adler = (b) => { let a = 1, s = 0; for (let i = 0; i < b.length; i++) { a = (a + b[i]) % 65521; s = (s + a) % 65521; } return ((s << 16) | a) >>> 0; };
