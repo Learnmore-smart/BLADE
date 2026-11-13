@@ -7,6 +7,29 @@ All notable changes to BLADE are documented here. The format follows
 
 ### Added
 
+- `scripts/vendor-bla.mjs` — reproducible vendor bootstrap: installs
+  pinned `bla-agents@3.2.4` then junctions/copies it into `vendor/bla/`
+  (the layout every harness probes). `npm i --prefix vendor` alone
+  produced the wrong shape.
+- `scripts/make-hardened.mjs` (`npm run fixtures:harden`) — the missing
+  hardened-corpus generator: sweeps real `bla protect --intensity
+  bankrupt` over all `test-fixtures/plain` artifacts.
+- `verify-all` generated-corpus preflight — suites reading the
+  gitignored corpora skip with guidance instead of ENOENT crashes.
+- CLI unknown-format rejections name embedded payloads
+  (`embedded 'zip' signature @11`) via `sniffEmbeddedPayload`.
+
+### Fixed
+
+- `make-fixtures.mjs` no longer requires `vendor/bla/examples/` (absent
+  from the npm tarball) — inlines an equivalent bridge fixture.
+- `dex`/`zip` adversarial runners self-invoke `gen-fixtures.mjs` when
+  the gitignored `out/` dir is missing — fresh clones no longer crash.
+- Full worktree-validated bootstrap: clean clone → `npm ci` →
+  `vendor-bla` → `fixtures` → `fixtures:harden` → 55/55 suites.
+
+### Added
+
 - `scripts/fuzz-js.mjs` — 400-round seeded AST-level mutation fuzzer for
   the JS de-hardener (statement splice/dup, vocabulary injection, fake
   bind-scope IIFEs, opaque-guard wraps, mid-token truncation). Contract:

@@ -1007,6 +1007,36 @@ de-hardening bugs:
   never pass through the CLI artifact flow but produce real hardened
   files — both now recovered and pinned.
 
+### Round 20 — fresh-clone bootstrap, proven end-to-end
+
+- `git worktree` clean-clone validation surfaced three real bootstrap
+  breaks the long-lived checkout had papered over:
+  - `vendor/bla` is a **repo checkout** layout — `npm i --prefix vendor`
+    alone yields `vendor/node_modules/bla-agents` with no `dist/cli.js`
+    at the probed path and no `examples/`. `scripts/vendor-bla.mjs`
+    installs the pinned tarball then junctions/copies it into place.
+  - `make-fixtures.mjs` copied `electron-bridge.js` from
+    `vendor/bla/examples/` — a path npm tarballs never ship. Falls back
+    to an equivalent inline bridge fixture.
+  - `test-fixtures/hardened/` had no committed generator at all —
+    `scripts/make-hardened.mjs` (`npm run fixtures:harden`) sweeps the
+    vendored `bla protect --intensity bankrupt` over all 27 plain
+    artifacts, skip-on-refusal, `--clean` to force regeneration.
+- `verify-all` gained a generated-corpus preflight: suites that read
+  `test-fixtures/{plain,hardened}` now skip with actionable guidance
+  (`needs corpus` flag) instead of ENOENT stacks.
+- `dex`/`zip` adversarial runners enumerated `out/` (gitignored) before
+  anything generated it — they now self-invoke their committed
+  `gen-fixtures.mjs`. The other five generator suites read committed
+  inputs and were unaffected.
+- Result on a pristine worktree: `npm ci && node scripts/vendor-bla.mjs
+  && npm run fixtures && npm run fixtures:harden && node
+  scripts/verify-all.mjs` → **55/55 suites** (was 53/55 with two ENOENT
+  crashes).
+- CLI unknown-format rejections now name embedded payloads when present
+  (`embedded 'zip' signature @11`) — analysts get a lead instead of a
+  dead end (cli-flags 35/35).
+
 ## Verification
 
 `node scripts/verify.mjs` — **38 checks, all passing**:
