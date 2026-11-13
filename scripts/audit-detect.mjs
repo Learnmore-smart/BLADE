@@ -253,7 +253,10 @@ F("run.log", Buffer.from("[info] boot ok\n"));
 F("config.yaml", Buffer.from("tier: pro\n"));
 
 // 7. SQLite by extension/magic variants
-{
+// real.db is a COMMITTED fixture — regenerating it on every audit run bumps
+// sqlite header counters and leaves the working tree dirty. Create only when
+// missing; content is fixed so a fresh build is semantically identical.
+if (!existsSync(join(FIX, "real.db"))) {
   const db = new DatabaseSync(join(FIX, "real.db"));
   db.exec("CREATE TABLE IF NOT EXISTS t(id TEXT PRIMARY KEY, v INTEGER); DELETE FROM t; INSERT INTO t VALUES('a',1);");
   db.close();
