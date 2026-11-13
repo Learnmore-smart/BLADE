@@ -74,6 +74,15 @@ const ok = (cond, name) => { if (cond) pass++; else { fail++; console.log("FAIL:
 {
   ok(typeof scrubHtml("").report === "object" || scrubHtml(""), "empty html safe");
 }
+// emission-shape hint false-positive: a plain script carrying
+// Uint8Array + .map(Number) matches the encrypt-strings stub surface but
+// has no verified machinery — must pass through byte-exact, uncounted
+{
+  const clean = '<html><body><script>const b=new Uint8Array(4); const x="1,2,3".split(",").map(Number); console.log(b,x);</script></body></html>';
+  const r = scrubHtml(clean);
+  ok(r.report.hardened === false && r.report.scriptsDehardened === 0, "shape-hint plain script not flagged");
+  ok(r.code === clean, "shape-hint plain script byte-exact");
+}
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
