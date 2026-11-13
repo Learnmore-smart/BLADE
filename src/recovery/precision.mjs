@@ -267,6 +267,7 @@ export function pycSurgicalSpans(origPyc, dehardenedPyc, removedRanges) {
  * @returns {{ code: string, neutralized: number }}
  */
 export function neutralizePyLiteralMarkers(src, markers, { comments = false } = {}) {
+  if (typeof src !== "string") throw new TypeError(`neutralizePyLiteralMarkers expects a string, got ${src === null ? "null" : typeof src}`);
   const flags = markers.flags.includes("g") ? markers.flags : markers.flags + "g";
   const rx = new RegExp(markers.source, flags);
   const isQ = (c) => c === '"' || c === "'";

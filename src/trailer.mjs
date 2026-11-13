@@ -662,6 +662,7 @@ function jvmCpWalk(buf) {
  *  to CONSTANT_Class — used by detect() to reject forged CAFEBABE.
  *  @param {Buffer} buf @returns {boolean} */
 export function jvmClassLooksValid(buf) {
+  requireInput(buf, "buf", "jvmClassLooksValid");
   if (buf.length < 10 || buf.readUInt32BE(0) !== 0xcafebabe) return false;
   const { ok, tagAt, cpCount, cpEnd } = jvmCpWalk(buf);
   if (!ok) return false;
@@ -1513,6 +1514,7 @@ const crc32 = (b) => { let x = 0xffffffff; for (let i = 0; i < b.length; i++) x 
 /** Structural ZIP check used by detect() (SFX stubs, archive routing).
  *  @param {Buffer} buf @returns {boolean} */
 export function looksLikeZip(buf) {
+  requireInput(buf, "buf", "looksLikeZip");
   if (buf.length < 22) return false;
   for (let p = buf.length - 22; p >= Math.max(0, buf.length - 66000); p--) {
     if (buf.readUInt32LE(p) !== 0x06054b50) continue;

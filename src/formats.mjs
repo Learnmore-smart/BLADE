@@ -296,6 +296,7 @@ export function scrubAsar(buf, opts = {}) {
 // interface representation budget blows up. Drop decoy custom sections, filter
 // decoy exports, rebuild a tight module.
 export function readU32Leb(buf, off) {
+  requireInput(buf, "buf", "readU32Leb");
   let v = 0, shift = 0, i = off;
   for (;;) {
     if (i >= buf.length || i - off >= 5) return [v >>> 0, i]; // bounds + 5-byte cap

@@ -247,6 +247,7 @@ export function makeEvaluator(constValues = new Map()) {
 // declaration `const <seed> = <base> | (digest(0) === <expected> ? 1 : 0)`.
 /** Forward digest over corpus entries (see comment above). */
 export function computeContainmentCorpusDigest(entries, seedInput = 0) {
+  if (!entries || typeof entries[Symbol.iterator] !== "function") throw new TypeError(`computeContainmentCorpusDigest expects an iterable, got ${entries === null ? "null" : typeof entries}`);
   let acc = ((seedInput | 0) ^ 0x26b5c67b) >>> 0;
   for (const entry of entries) {
     const text = String(entry.coupledAnchorSymbol) + "::" + String(entry.triggerPayload);
@@ -268,6 +269,7 @@ export function computeContainmentCorpusDigest(entries, seedInput = 0) {
 /** Invert a single-char corpus tamper against the embedded expected
  *  digest (see comment above). @returns {object|null} */
 export function repairCorpusDigest(entries, expected) {
+  if (!Array.isArray(entries)) throw new TypeError(`repairCorpusDigest expects an array, got ${entries === null ? "null" : typeof entries}`);
   const C = 0x85ebca6b;
   // modular inverse of C mod 2^32 (C is odd): Newton's method
   let xi = 1n;

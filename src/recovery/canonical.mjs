@@ -176,6 +176,7 @@ function findFuseRecords(buf) {
  * }} `buf` is a patched copy on restore, the input reference otherwise.
  */
 export function recoverFuseDefaults(buf, report) {
+  if (!Buffer.isBuffer(buf)) throw new TypeError(`recoverFuseDefaults expects a Buffer, got ${buf === null ? "null" : typeof buf}`);
   const { sentinelCount, real } = findFuseRecords(buf);
   const platform = fuseContainerPlatform(buf);
   const electronVersion = detectElectronVersion(buf);
