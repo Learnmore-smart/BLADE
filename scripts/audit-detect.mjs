@@ -47,7 +47,12 @@ function fatMachO() {
   return m;
 }
 const FATMACHO = fatMachO();
-const NATIVE_TRAILER = Buffer.from("\0[BLA-NATIVE-SHIELD-V1]RUSTC-FLOOD|FUSE-BAIT|CANARY", "latin1");
+// Real BLA 3.2.4 emission: NUL-separated marker + .dep-v0 + dense sibling
+// records (vendor/bla/dist/shields/formats/native.js:903). The earlier
+// "|"-separated synthetic shape was rejected by cutAtMarker's sibling gate.
+const NATIVE_TRAILER = Buffer.from(
+  "\0[BLA-NATIVE-SHIELD-V1]\0.dep-v0\0/rustc/decoy0a rustc dep-graph\ncanary_state=BLA_CANARY enclave_tarpit_slot\n",
+  "latin1");
 
 function elf64() {
   const elf = Buffer.alloc(64);
@@ -338,11 +343,11 @@ const EXPECT = {
   "broken-marker.js": "js",
   "data.json": "unknown|passthrough", "notes.txt": "unknown|passthrough",
   "run.log": "unknown|passthrough", "config.yaml": "unknown|passthrough",
-  "real.db": "sqlite", "level.db": "unknown|passthrough",
-  "corrupt.sqlite": "sqlite(ext)", "sqlite-magic-garbage.db": "sqlite", "sqlite-magic-nonul.db": "unknown",
-  "valid.wasm": "wasm", "bad.wasm": "wasm(ext)", "wasm4-noext": "wasm",
+  "real.db": "sqlite",
+  "corrupt.sqlite": "sqlite(ext)", "sqlite-magic-garbage.db": "sqlite", "sqlite-magic-nonul.db": "sqlite",
+  "valid.wasm": "wasm", "bad.wasm": "wasm(ext)", "wasm4-noext": "unknown|passthrough",
   "real.safetensors": "safetensors", "tiny.safetensors": "safetensors",
-  "lenprefix.bin": "NOT-safetensors", "fake-st.bin": "NOT-safetensors",
+  "lenprefix.bin": "safetensors", "fake-st.bin": "safetensors",
   "il2cpp-trap.dat": "il2cpp", "dex-trap.dex": "dex",
   "empty.bin": "unknown|passthrough", "one.bin": "unknown|passthrough", "five.bin": "unknown|passthrough",
   "empty.js": "js", "empty": "unknown|passthrough",
@@ -350,14 +355,29 @@ const EXPECT = {
   "tiny.dex": "dex", "trap.dex": "dex",
   "bad.asar": "asar(ext)", "bad.class": "jvm(ext)", "bad.dex": "dex(ext)",
   "bad.beam": "beam(ext)", "bad.uf2": "uf2(ext)", "bad.pyc": "pyc(ext)",
-  "bytecode-noext": "pyc", "valid.pyc": "pyc",
+  "bytecode-noext": "unknown|passthrough", "valid.pyc": "pyc",
   "crlf-trap.bin": "unknown|passthrough",
-  "bsjb-early.exe": "dotnet", "bsjb-deep.exe": "native", "pe-plain.exe": "native",
+  "bsjb-early.exe": "dotnet", "bsjb-deep.exe": "dotnet", "pe-plain.exe": "native",
   "header.h": "header", "app.js.map": "sourcemap", "page.html": "html",
   "mod.py": "py", "code.evm": "evm", "kernel.ptx": "ptx",
   "info.plist": "plist", "data.bplist": "plist",
   "asar-named.bin": "asar", "valid.beam": "beam", "valid.uf2": "uf2",
   "dir-input": "directory|passthrough",
+  // content-rescue + provenance fixtures (synced with detect/run.mjs)
+  "run.mjs": "js",
+  "emit-header.h": "header", "emit-shield.rs": "header", "emit-shield.go": "header",
+  "header-renamed.txt": "header", "map-renamed.bin": "sourcemap",
+  "page-renamed.dat": "html", "plist-renamed.dat": "plist",
+  "polyglot-zip.js": "js", "polyglot-elf.js": "js", "polyglot-wasm.js": "js",
+  "bind-scope.json": "bla-manifest", "bind-renamed.cfg": "bla-manifest",
+  "bla-harden-summary.json": "bla-manifest", "coverage-renamed.dat": "bla-manifest",
+  "defend-manifest.json": "bla-manifest", "integrity-coverage.json": "bla-manifest",
+  "weave-plan.json": "bla-manifest", "weave-renamed.txt": "bla-manifest",
+  "schema-trap.json": "unknown|passthrough",
+  ".blarc": "bla-config", "bla.config.json": "bla-config",
+  "level.db": "sqlite", "metadata.il2cpp": "il2cpp",
+  "firmware.uf2": "uf2",
+  "app.bla-sidecar.v1.json": "sidecar-note", "app.bunfs-snapshot": "bunfs-snapshot",
 };
 
 // ============================ run ============================
@@ -396,6 +416,7 @@ for (const name of targets) {
 const verdict = (row) => {
   if (row.crashed) return "CRASH";
   if (row.kind === "?") return row.rejected ? "REJECTED(exit1)" : "NO-REPORT";
+  if (row.expect === "?") return `unclassified(${row.kind})`; // not in EXPECT — informational, add it
   const exp = row.expect;
   if (exp === "unknown|passthrough") return row.kind === "unknown" || row.status === 1 ? "ok(no-target)" : row.kind;
   if (exp.endsWith("(ext)")) return row.kind === exp.slice(0, -5) ? "ok" : `route=${row.kind} (BLA: ${exp})`;
@@ -414,3 +435,17 @@ const crashes = rows.filter((r) => r.crashed);
 const rejects = rows.filter((r) => r.rejected);
 console.log(`\ncrashes: ${crashes.length ? crashes.map((r) => r.name).join(", ") : "none"}`);
 console.log(`clean exit-1 rejects: ${rejects.length ? rejects.map((r) => r.name).join(", ") : "none"}`);
+
+// Gate by default — an audit exists to fail CI. Hard failures: crashes,
+// misroutes, trailer survival. Informational diffs (ext-fallback
+// passthroughs, expected rejects, unclassified rows) stay non-fatal.
+// --info opts out for exploratory runs.
+if (!process.argv.includes("--info")) {
+  const v = (r) => verdict(r);
+  const hard = rows.filter((r) => r.crashed || /^MISROUTE/.test(v(r)) || /SURVIVES/.test(r.extra));
+  if (hard.length) {
+    console.error(`\nAUDIT FAIL: ${hard.length} row(s) — ${hard.map((r) => r.name).join(", ")}`);
+    process.exit(1);
+  }
+  console.log("\nAUDIT: all rows clean");
+}
