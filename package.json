@@ -19,7 +19,7 @@
     "test:all": "node scripts/verify-all.mjs",
     "test:detect": "node scripts/test-detect.mjs",
     "test:unit": "node scripts/test-anomaly.mjs && node scripts/test-detect.mjs && node scripts/test-evaluator.mjs && node scripts/test-name-recovery.mjs && node scripts/test-precision.mjs && node scripts/test-canonical.mjs && node scripts/test-manifest.mjs && node scripts/test-salvage.mjs && node scripts/test-gates.mjs && node scripts/test-sidecar.mjs && node scripts/test-fuses.mjs && node scripts/test-leb.mjs && node scripts/test-ev-fold.mjs && node scripts/test-deharden-api.mjs && node scripts/test-shield-matrix.mjs && node scripts/test-text-scrub.mjs && node scripts/test-pyc.mjs && node scripts/test-formats-extra.mjs && node scripts/test-contract.mjs",
-    "test:fuzz": "node scripts/fuzz-js.mjs && node scripts/fuzz-asar.mjs && node scripts/fuzz-plist.mjs && node scripts/fuzz-wasm.mjs && node scripts/fuzz-detect.mjs && node scripts/fuzz-zip.mjs && node scripts/fuzz-sqlite.mjs",
+    "test:fuzz": "node scripts/fuzz-js.mjs && node scripts/fuzz-asar.mjs && node scripts/fuzz-plist.mjs && node scripts/fuzz-wasm.mjs && node scripts/fuzz-detect.mjs && node scripts/fuzz-zip.mjs && node scripts/fuzz-sqlite.mjs && node scripts/fuzz-native.mjs",
     "fixtures": "node scripts/make-fixtures.mjs",
     "blade": "node src/cli.mjs",
     "test:asar": "node test-fixtures/adversarial/asar/run.mjs",
