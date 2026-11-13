@@ -110,6 +110,17 @@ const out = (n2) => path.join(WORK, n2);
   const r2 = run([src, "-o", out("e"), "extra-input.js"]); // second positional
   ok(r2.status === 2, "extra positional rejected");
 }
+// unknown-format error names an embedded payload signature when present -----
+{
+  const poly = out("polyglot.bin");
+  writeFileSync(poly, Buffer.concat([Buffer.from("hello text\0"), Buffer.from("PK\x03\x04rest", "latin1")]));
+  const r = run([poly, "-o", out("x.out")]);
+  ok(r.status === 1 && r.stderr.includes("embedded 'zip' signature"), "unknown-format error names embedded payload");
+  const plain = out("plain.bin");
+  writeFileSync(plain, "just some text with no signatures\n");
+  const r2 = run([plain, "-o", out("x2.out")]);
+  ok(r2.status === 1 && !r2.stderr.includes("embedded"), "bare unknown-format error on signature-free input");
+}
 
 console.log(`\n${n - bad}/${n} cli-flags checks passed`);
 process.exit(bad ? 1 : 0);

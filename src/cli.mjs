@@ -9,7 +9,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
-import { dehardenJs, looksBlaHardened, blaEmissionShapeHints } from "./js-deharden.mjs";
+import { dehardenJs, looksBlaHardened, blaEmissionShapeHints, sniffEmbeddedPayload } from "./js-deharden.mjs";
 import { scrubAsar, scrubWasm, scrubSqlite, scrubSafetensors, scrubGguf } from "./formats.mjs";
 import {
   scrubNative, scrubDex, scrubIl2cpp, scrubDotnet, scrubEvm, scrubPtx,
@@ -289,7 +289,12 @@ function main() {
     report = { blaConfig: true, note: "BLA protection config — sibling artifacts were likely BLA-processed" };
     writeOut(output, buf); report.action = "kept-provenance";
   } else {
-    console.error(`unrecognized format: ${input}${stdin ? " (stdin carries no filename — use --format <kind>)" : ""}`);
+    // last-ditch embedded-payload sniff: an unrecognized file that still
+    // carries a known binary signature is worth a named lead in the error,
+    // not a bare rejection.
+    const payload = sniffEmbeddedPayload(buf);
+    const hint = payload ? ` (embedded '${payload.kind}' signature @${payload.offset})` : "";
+    console.error(`unrecognized format: ${input}${hint}${stdin ? " (stdin carries no filename — use --format <kind>)" : ""}`);
     process.exit(1);
   }
 
