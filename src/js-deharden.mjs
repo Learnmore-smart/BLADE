@@ -22,6 +22,7 @@ import _generate from "@babel/generator";
 import * as t from "@babel/types";
 import { makeEvaluator, computeContainmentCorpusDigest, repairCorpusDigest } from "./evaluator.mjs";
 import { detectOpaqueSeedVariants } from "./recovery/precision.mjs";
+import { sniffEmbeddedPayload } from "./embedded.mjs";
 import { recoverJsNames } from "./recovery/name-recovery.mjs";
 
 const traverse = _traverse.default ?? _traverse;
@@ -391,24 +392,9 @@ function numTableInit(init) {
  * @param {{ filename?: string }} [opts]
  * @returns {{ code: string, report: object }}
  */
-/** Scan (decoded) source for an embedded binary payload signature —
- *  zip/elf/wasm/dex magics that survive UTF-8 decoding past offset 0.
- *  Used to flag text+binary polyglots that carry no BLA evidence.
- *  @param {string} source @returns {{kind:string,offset:number}|null} */
-export function sniffEmbeddedPayload(source) {
-  // Accept Buffer too — callers from binary paths shouldn't need to
-  // know the probe is string-based (latin1 preserves byte values 1:1).
-  const text = typeof source === "string" ? source
-    : Buffer.isBuffer(source) ? source.toString("latin1") : "";
-  const sigs = [
-    ["zip", "PK\x03\x04"], ["elf", "\x7fELF"], ["wasm", "\x00asm"], ["dex", "dex\n035"],
-  ];
-  for (const [kind, sig] of sigs) {
-    const at = text.indexOf(sig);
-    if (at > 0) return { kind, offset: at };
-  }
-  return null;
-}
+// Canonical home is embedded.mjs (leaf) — kept on the public js-deharden
+// surface for back-compat (deep imports + existing call sites).
+export { sniffEmbeddedPayload } from "./embedded.mjs";
 
 // Cheap literal-surface hints for BLA transforms that carry no corpus/seed
 // markers — used by dehardenJs's prefilter AND by container scrubbers (HTML

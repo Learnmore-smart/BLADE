@@ -1,6 +1,6 @@
 // Unit tests for src/detect.mjs routing. Runs entirely on synthetic buffers —
 // no fixture files needed. Usage: node scripts/test-detect.mjs
-import { detect } from "../src/detect.mjs";
+import { detect, detectDetailed } from "../src/detect.mjs";
 
 let pass = 0, fail = 0;
 const check = (name, got, want) => {
@@ -79,6 +79,21 @@ check("empty -> unknown", detect(Buffer.alloc(0), ""), "unknown");
 check("garbage -> unknown", detect(ascii("hello world"), ".xyz"), "unknown");
 check("truncated wasm magic", detect(buf("006173"), ""), "unknown");
 check("pyc CRLF text not pyc", detect(ascii("ab\r\n" + "x".repeat(20)), ".txt"), "unknown");
+
+// ---- detectDetailed: structured kind + embedded-payload signature
+{
+  const poly = Buffer.concat([ascii("plain text\n"), buf("504b030400000000")]);
+  const d = detectDetailed(poly, ".bin");
+  check("detailed polyglot kind", d.kind, "unknown");
+  check("detailed embedded kind", d.embedded?.kind, "zip");
+  check("detailed embedded offset", d.embedded?.offset, 11);
+  const clean = detectDetailed(ascii("hello world"), ".xyz");
+  check("detailed clean kind", clean.kind, "unknown");
+  check("detailed clean embedded", clean.embedded, null);
+  const routed = detectDetailed(buf("0061736d01000000"), "");
+  check("detailed wasm kind", routed.kind, "wasm");
+  check("detailed wasm embedded", routed.embedded, null);
+}
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

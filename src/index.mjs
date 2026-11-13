@@ -8,7 +8,7 @@
 //     `report` object; report.hardened=true means BLA surface was found;
 //   - never destroys data it cannot prove is armor — ambiguous evidence is
 //     kept and flagged in the report (suspicious*/flagged* fields).
-export { detect } from "./detect.mjs";
+export { detect, detectDetailed } from "./detect.mjs";
 export { dehardenJs, looksBlaHardened, sniffEmbeddedPayload, blaEmissionShapeHints } from "./js-deharden.mjs";
 export {
   scrubAsar, scrubWasm, scrubSqlite, scrubSafetensors, scrubGguf,

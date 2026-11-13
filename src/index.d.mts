@@ -37,6 +37,7 @@ export function dehardenJs(
 ): CodeResult;
 /** Flag an embedded binary payload signature in decoded text (polyglots). */
 export function sniffEmbeddedPayload(source: string | Buffer): { kind: string; offset: number } | null;
+export function detectDetailed(buf: Buffer, ext: string): { kind: string; embedded: { kind: string; offset: number } | null };
 /** Cheap literal-surface hints for marker-free BLA emission shapes
  *  (encrypt-strings stub, self-seal, bind-scope, asar preamble). */
 export function blaEmissionShapeHints(source: string): {

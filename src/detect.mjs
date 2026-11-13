@@ -3,6 +3,9 @@
 import {
   jvmClassLooksValid, looksLikeZip, bunfsGraphEnd,
 } from "./trailer.mjs";
+import { sniffEmbeddedPayload } from "./embedded.mjs";
+
+export { sniffEmbeddedPayload };
 
 /**
  * Route an input buffer to a scrubber kind.
@@ -162,4 +165,17 @@ export function detect(buf, ext) {
     if (/^\s*<\?xml[^>]*\?>\s*<!DOCTYPE\s+plist/i.test(head) || /^\s*<plist[\s>]/i.test(head)) return "plist";
   }
   return "unknown";
+}
+
+/**
+ * Structured variant of {@link detect} — same routing kind plus the
+ * embedded-payload signature when one is present at offset > 0. Lets
+ * programmatic callers act on "unknown but carries a zip at N" without
+ * re-parsing CLI stderr.
+ * @param {Buffer} buf @param {string} ext
+ * @returns {{kind:string, embedded:{kind:string,offset:number}|null}}
+ */
+export function detectDetailed(buf, ext) {
+  const kind = detect(buf, ext);
+  return { kind, embedded: sniffEmbeddedPayload(buf) };
 }
