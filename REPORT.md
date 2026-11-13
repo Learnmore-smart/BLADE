@@ -964,6 +964,25 @@ de-hardening bugs:
   route, not just sqlite; `sniffEmbeddedPayload` accepts Buffer/
   non-string inputs without throwing.
 
+### Round 18 — detection-surface fuzzing + primitive hardening
+
+- New `fuzz-detect` mutator: 106 corpus fixtures × 6 mutations
+  (truncate/flip/marker-append/marker-prepend/zero-span/sprinkle) ×
+  extension-variants = 1260 `detect()` calls plus companion probes on
+  `sniffEmbeddedPayload`, `bunfsGraphEnd`, `looksLikeZip`,
+  `jvmClassLooksValid`, and `scoreStructuralAnomaly`. Contract:
+  routing never throws, always returns a `KNOWN_KINDS` member —
+  2520 checks, all green.
+- `writeU32Leb` silently wrapped out-of-range input: `-1`→`0xFFFFFFFF`,
+  `2**32`→`0`, `NaN`→`0`, `1.5`→`1` — a real corruption vector in
+  rebuilt sections. Now range-validates `[0, 0xFFFFFFFF]` with a typed
+  RangeError; `readU32Leb` gained negative-offset rejection (negative
+  indexes read `undefined`→0, silently misreading offsets).
+- `robustness.mjs` widened to the full inspector/anomaly surface
+  (`inspect*` helpers, `scoreStructuralAnomaly`) — 316 probes.
+- `--report -` precedence over `--quiet` pinned: an explicit stdout
+  report request wins over silence; 33 cli-flag checks total.
+
 ## Verification
 
 `node scripts/verify.mjs` — **38 checks, all passing**:
