@@ -146,6 +146,14 @@ const out = (n2) => path.join(WORK, n2);
   const r3 = run([elf, "-o", out("s3.out"), "--report", "-", "--quiet", "--sweep-siblings", "--dry-run"]);
   const d3 = report(r3).siblingDecoys?.[0];
   ok(d3?.action === "would-tombstone" && readFileSync(sib).equals(before), "dry-run sibling: reported, not written");
+
+  // project-level run records in the input's directory are discovered too
+  const dir = out("proj"); mkdirSync(dir, { recursive: true });
+  const bin = path.join(dir, "tool.elf"); writeFileSync(bin, readFileSync(path.join(FIX, "blob-elf.bin")));
+  writeFileSync(path.join(dir, "integrity-coverage.json"), readFileSync(path.join(FIX, "integrity-coverage.json")));
+  const r4 = run([bin, "-o", out("s4.out"), "--report", "-", "--quiet"]);
+  const cov = report(r4).siblingDecoys?.find((d) => /integrity-coverage/.test(d.path));
+  ok(cov?.kind === "bla-manifest" && /reported/.test(cov.action ?? ""), "dir-level run record discovered");
 }
 
 console.log(`\n${n - bad}/${n} cli-flags checks passed`);

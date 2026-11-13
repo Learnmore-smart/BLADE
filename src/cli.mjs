@@ -356,19 +356,27 @@ function main() {
   // their presence; tombstone them only under --sweep-siblings.
   if (!stdin && typeof input === "string") {
     const SIBLING_EXTS = [".bunfs-snapshot", ".bla-sidecar.v1.json", ".bla-manifest.json"];
+    // project-level run records BLA emits next to the entry (harden output
+    // root / bind-scope entry dir / weave plans) — same-dir probe, no recurse.
+    const DIR_SIBLINGS = ["integrity-coverage.json", "bind-scope.json",
+      "bla-harden-summary.json", "weave-plan.json", "bla.config.json", ".blarc"];
     const found = [];
-    for (const sfx of SIBLING_EXTS) {
-      const sib = input + sfx;
+    const candidates = [
+      ...SIBLING_EXTS.map((sfx) => input + sfx),
+      ...DIR_SIBLINGS.map((n) => join(dirname(input), n)),
+    ];
+    const TOMBSTONES = {
+      "bunfs-snapshot": bunfsTombstone,
+      "sidecar-note": sidecarNoteTombstone,
+      "bla-manifest": () => blaManifestTombstone(undefined),
+    };
+    for (const sib of candidates) {
       if (!existsSync(sib)) continue;
       const sbuf = readFileSync(sib);
       const skind = detect(sbuf, "");
-      const TOMBSTONES = {
-        "bunfs-snapshot": bunfsTombstone,
-        "sidecar-note": sidecarNoteTombstone,
-        "bla-manifest": () => blaManifestTombstone(undefined),
-      };
       const entry = { path: sib, kind: skind, bytes: sbuf.length };
-      if (TOMBSTONES[skind]) {
+      if (skind === "bla-config") entry.action = "kept (BLA config sidecar — provenance)";
+      else if (TOMBSTONES[skind]) {
         if (dryRun) entry.action = "would-tombstone";
         else if (sweepSiblings) { writeOut(sib, TOMBSTONES[skind]()); entry.action = "tombstoned"; }
         else entry.action = "reported (use --sweep-siblings to neutralize)";
