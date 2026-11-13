@@ -2,6 +2,15 @@
 // Each produces a cleaned artifact (same format) that downstream tools (REA)
 // can parse within their resource budgets, plus a report of what was dropped.
 import { copyFileSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+
+// Shared input contract for public scrubbers — fail fast with a
+// typed error instead of crashing on property access deep inside.
+function requireInput(v, kind, fn) {
+  if (kind === "buf" ? !Buffer.isBuffer(v) : typeof v !== "string") {
+    throw new TypeError(`${fn} expects ${kind === "buf" ? "a Buffer" : "a string"}, got ${v === null ? "null" : typeof v}`);
+  }
+  return v;
+}
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { dehardenJs, looksBlaHardened } from "./js-deharden.mjs";
@@ -319,6 +328,7 @@ const WASM_DECOY_EXPORT = /^enclave_export_[0-9a-f]{4}_\d+_e+$|^canary_export|^e
  * @returns {{ buffer: Buffer, report: object }}
  */
 export function scrubWasm(buf) {
+  requireInput(buf, "buf", "scrubWasm");
   if (buf.length < 8 || buf.readUInt32LE(0) !== 0x6d736100) {
     return { buffer: buf, report: { format: "wasm", hardened: false, bytesIn: buf.length, bytesOut: buf.length, note: "bad magic — passthrough" } };
   }
@@ -671,6 +681,7 @@ export function scrubSqlite(inputPath, outputPath) {
  * @returns {{ buffer: Buffer, report: object }}
  */
 export function scrubSafetensors(buf) {
+  requireInput(buf, "buf", "scrubSafetensors");
   if (buf.length < 8) return { buffer: buf, report: { format: "safetensors", hardened: false, note: "truncated header" } };
   const len = Number(buf.readBigUInt64LE(0));
   if (len < 2 || 8 + len > buf.length) return { buffer: buf, report: { format: "safetensors", hardened: false, note: "bad header length" } };
@@ -820,6 +831,7 @@ const GGUF_SUSPICIOUS_KEY = /^(enclave\.|bla\.|canary\.)/i;
  * @returns {{ buffer: Buffer, report: object }}
  */
 export function scrubGguf(buf) {
+  requireInput(buf, "buf", "scrubGguf");
   if (buf.length < 24 || buf.toString("ascii", 0, 4) !== "GGUF") {
     return { buffer: buf, report: { format: "gguf", hardened: false, note: "bad magic — passthrough" } };
   }

@@ -5,6 +5,15 @@
 // .isolate section overwrites, source-map replacement, renamed symbols) are
 // detected and reported — originals are destroyed upstream, not here.
 import { createHash } from "node:crypto";
+
+// Shared input contract for public scrubbers — fail fast with a
+// typed error instead of crashing on property access deep inside.
+function requireInput(v, kind, fn) {
+  if (kind === "buf" ? !Buffer.isBuffer(v) : typeof v !== "string") {
+    throw new TypeError(`${fn} expects ${kind === "buf" ? "a Buffer" : "a string"}, got ${v === null ? "null" : typeof v}`);
+  }
+  return v;
+}
 import { inflateRawSync, deflateRawSync } from "node:zlib";
 import { dehardenJs, looksBlaHardened } from "./js-deharden.mjs";
 import { recoverFuseDefaults } from "./recovery/canonical.mjs";
@@ -216,6 +225,7 @@ function cutAtMarker(buf, marker, backup = 0, boundary = -1) {
  * @returns {{ buffer: Buffer, report: object }}
  */
 export function scrubNative(buf) {
+  requireInput(buf, "buf", "scrubNative");
   const report = { format: "native", bytesIn: buf.length, decoys: [] };
   // BLA 3.2.4 `.enclave` mapped-section injection — fix the section table
   // BEFORE peContentEnd computes the trailer boundary, so the decoy's raw
@@ -419,6 +429,7 @@ export function scrubNative(buf) {
 /** De-harden a DEX: drop BLA's appended decoy class_defs / map_list
  *  payload and repair header size fields. @param {Buffer} buf */
 export function scrubDex(buf) {
+  requireInput(buf, "buf", "scrubDex");
   // best-degree recovery for malformed inputs: bounded structural repair
   // (file_size / dangling map_off / sha1+adler32 reseal) before scrubbing —
   // only touches dex-shaped inputs that fail structural validation; repair
@@ -509,6 +520,7 @@ export function scrubDex(buf) {
 /** De-harden an il2cpp global-metadata blob: excise the BLA trailer,
  *  keep every declared section. @param {Buffer} buf */
 export function scrubIl2cpp(buf) {
+  requireInput(buf, "buf", "scrubIl2cpp");
   const cut = cutAtMarker(buf, "[BLA-IL2CPP-SHIELD]", 1);
   if (!cut) return { buffer: buf, report: { format: "il2cpp", hardened: false } };
   return { buffer: cut.buffer, report: { format: "il2cpp", hardened: true, trailerDropped: cut.cutBytes } };
@@ -519,6 +531,7 @@ export function scrubIl2cpp(buf) {
 /** De-harden a managed PE: excise the BLA_DOTNET_CLR_SHIELD trailer
  *  without touching CLR metadata. @param {Buffer} buf */
 export function scrubDotnet(buf) {
+  requireInput(buf, "buf", "scrubDotnet");
   const boundary = peContentEnd(buf);
   const cutD = cutAtMarker(buf, "BLA_DOTNET_CLR_SHIELD_V1", 1, boundary);
   // A managed PE may carry the NATIVE trailer instead (BLA's own detector
@@ -536,6 +549,7 @@ export function scrubDotnet(buf) {
 /** De-harden EVM bytecode: strip decoy-unreachable padding after the
  *  declared end and flag jump-dest anomalies. @param {Buffer} buf */
 export function scrubEvm(buf) {
+  requireInput(buf, "buf", "scrubEvm");
   let end = buf.length;
   let dropped = 0, trailers = 0;
   // loop: double-stacked BLA trailers each decode from their own 2-byte
@@ -590,6 +604,7 @@ export function scrubEvm(buf) {
 /** De-harden PTX source: drop injected decoy .entry/.func bodies and
  *  marker lines, keep real kernels. @param {string} text */
 export function scrubPtx(text) {
+  requireInput(text, "str", "scrubPtx");
   const at = text.indexOf("[BLA-PTX-SHIELD]");
   if (at < 0) return { code: text, report: { format: "ptx", hardened: false } };
   // cut back to the start of the "// [BLA-PTX-SHIELD]" comment line
@@ -690,6 +705,7 @@ function jvmClassEnd(buf, cpEnd) {
  *  inside a decoy run are kept — neutralization is surgical.
  *  @param {Buffer} buf @returns {{ buffer: Buffer, report: object }} */
 export function scrubJvm(buf) {
+  requireInput(buf, "buf", "scrubJvm");
   // cut the appended shield trailer first, but DON'T return — double-hardened
   // classes carry BOTH a stuffed decoy constant pool and a trailer, so the
   // kept region still needs the CP-decoy pipeline below.
@@ -815,6 +831,7 @@ export function scrubJvm(buf) {
  *  corrupted DOCTYPE entity; flag unmatched BLA* keys it cannot prove
  *  are decoys. @param {string} text @returns {{ code: string, report: object }} */
 export function scrubPlistXml(text) {
+  requireInput(text, "str", "scrubPlistXml");
   let out = text;
   let removedKeys = 0;
   // internal-subset DOCTYPE -> plain DOCTYPE (ids may be single- or
@@ -853,6 +870,7 @@ export function scrubPlistXml(text) {
 /** De-harden a binary plist: drop decoy objects and rewrite the offset
  *  table so the bplist stays parseable. @param {Buffer} buf */
 export function scrubBplist(buf) {
+  requireInput(buf, "buf", "scrubBplist");
   const cut = cutAtMarker(buf, "BLA_BPLIST_DEPTH_GUARD_", 1);
   if (!cut) return { buffer: buf, report: { format: "bplist", hardened: false } };
   return { buffer: cut.buffer, report: { format: "bplist", hardened: true, trailerDropped: cut.cutBytes } };
@@ -868,6 +886,7 @@ const PCAP_DECOY_MARKERS = ["[BLA-PCAP-SHIELD]", "BLA-PCAP-Shield", "enclave.int
  *  byte-triage unwalkable residue, flag markers inside structural pcapng
  *  blocks it must keep. @param {Buffer} buf */
 export function scrubPcap(buf) {
+  requireInput(buf, "buf", "scrubPcap");
   if (buf.length < 24) return { buffer: buf, report: { format: "pcap", hardened: false } };
   const le = buf.readUInt32LE(0) === 0xa1b2c3d4 || buf.readUInt32LE(0) === 0xa1b23c4d;
   const be = !le && (buf.readUInt32BE(0) === 0xa1b2c3d4 || buf.readUInt32BE(0) === 0xa1b23c4d);
@@ -962,6 +981,7 @@ export function scrubPcap(buf) {
 /** De-harden a UF2 firmware image: drop 512-byte blocks carrying the
  *  [BLA-UF2-SHIELD] payload marker. @param {Buffer} buf */
 export function scrubUf2(buf) {
+  requireInput(buf, "buf", "scrubUf2");
   const aligned = buf.length - (buf.length % 512);
   const tail = buf.subarray(aligned);
   const tailNote = tail.length > 0 ? `, ${tail.length} unaligned trailing bytes preserved` : "";
@@ -1019,6 +1039,7 @@ function beamKillMarkers(payload) {
  *  named decoy chunks), flag lone decoys that are shape-indistinguishable
  *  from real chunks via beamLoneDecoyScore. @param {Buffer} buf */
 export function scrubBeam(buf) {
+  requireInput(buf, "buf", "scrubBeam");
   if (buf.length < 12 || buf.subarray(0, 4).toString("latin1") !== "FOR1" || buf.subarray(8, 12).toString("latin1") !== "BEAM") {
     return { buffer: buf, report: { format: "beam", hardened: false } };
   }
@@ -1401,6 +1422,7 @@ function weaveScan(buf, pos, layout, cuts, patches, depth = 0) {
  *  co_consts/co_names; surgically preserve original bytecode spans via
  *  pycSurgicalSpans when a weave is present. @param {Buffer} buf */
 export function scrubPyc(buf) {
+  requireInput(buf, "buf", "scrubPyc");
   if (buf.length < 17 || buf[2] !== 0x0d || buf[3] !== 0x0a) return { buffer: buf, report: { format: "pyc", hardened: false } };
   const layout = pycLayout(buf.readUInt16LE(0));
   // 1) excise woven decoy code objects (ref-free surgical cut, in-place count patch)
@@ -1507,6 +1529,7 @@ export function looksLikeZip(buf) {
  *  @param {Buffer} buf @param {number} [depth]
  *  @returns {{ buffer: Buffer, report: object }} */
 export function scrubZip(buf, depth = 0) {
+  requireInput(buf, "buf", "scrubZip");
   // find EOCD — tolerate trailing bytes after the record (overlays, sigs) and
   // validate the central directory it points at so a fake EOCD embedded in a
   // real comment can't win the backward scan.
@@ -1839,6 +1862,7 @@ const PY_LITERAL_MARKERS = /probe_canary_honeypot|CANARY_TOKENS|COGNITIVE_ARMOR_
  *  marker literals; fixpoint until stable. @param {string} text
  *  @returns {{ code: string, report: object }} */
 export function scrubPySource(text) {
+  requireInput(text, "str", "scrubPySource");
   const hadCRLF = text.includes("\r\n");
   const lines = text.split(/\r?\n/);
   // Track triple-quoted string state so markers inside docstrings/strings are
@@ -2069,6 +2093,7 @@ const HTML_NONJS_TYPE = /type\s*=\s*["']?(?!text\/javascript|application\/javasc
  *  BLA machinery names inside on*= handlers and javascript: URLs.
  *  @param {string} text @returns {{ code: string, report: object }} */
 export function scrubHtml(text) {
+  requireInput(text, "str", "scrubHtml");
   let dehardened = 0, dropped = 0, failed = 0;
   // Mask HTML comments first — a <script> inside <!-- ... --> is inert markup
   // and must not be treated as a live script. `</script` inside a JS string
@@ -2119,6 +2144,7 @@ export function scrubHtml(text) {
  *  destroyed — report `unrecoverable`) vs real. Never trusts the map.
  *  @param {string} text @returns {object} inspection report */
 export function inspectSourcemap(text) {
+  requireInput(text, "str", "inspectSourcemap");
   try {
     const m = JSON.parse(text);
     const honey = m.sourceRoot === "enclave://tee-runtime/" ||
@@ -2148,6 +2174,7 @@ const HEADER_MARKERS = [
 /** Inspect a BLA emit-headers artifact (.h/.rs/.go/...): ≥2 marker hits
  *  means the whole file is decoy surface. @param {string} text */
 export function inspectShieldHeader(text) {
+  requireInput(text, "str", "inspectShieldHeader");
   const hits = HEADER_MARKERS.filter((m) => text.includes(m));
   const decoy = hits.length >= 2;
   return {
