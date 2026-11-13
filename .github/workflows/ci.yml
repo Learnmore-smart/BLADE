@@ -16,9 +16,11 @@ jobs:
           node-version: 24
       - run: npm ci
       - name: vendor bla-agents 3.2.4 (fixture generator)
+        run: node scripts/vendor-bla.mjs
+      - name: generate plain + hardened corpus
         run: |
-          npm install --prefix vendor --no-save bla-agents@3.2.4
-          cp -r vendor/node_modules/bla-agents vendor/bla
+          npm run fixtures
+          npm run fixtures:harden
       - name: core verification
         run: node scripts/verify.mjs
       - name: detect routing
