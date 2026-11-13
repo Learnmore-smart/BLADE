@@ -31,6 +31,18 @@ const audit = (file) => {
     return JSON.parse(out);
   } catch { return null; }
 };
+// `bla verify` is the second adversary scorer: defense invariants that must
+// all pass on hardened output and all fail once BLADE strips the armor.
+const verify = (file) => {
+  try {
+    const out = execFileSync(process.execPath, [BLA, "verify", file, "--json"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    return JSON.parse(out);
+  } catch (e) {
+    // bla verify exits 2 when the artifact FAILS its invariants — the JSON
+    // verdict is still on stdout, so read it instead of dropping the score.
+    try { return JSON.parse(e.stdout ?? ""); } catch { return null; }
+  }
+};
 
 let pass = 0, fail = 0, skip = 0;
 const ok = (name, cond, detail = "") => {
@@ -71,6 +83,17 @@ for (const f of CANDIDATES) {
      `status=${cAudit.protectionStatus} score=${cAudit.exposureScore}`);
   ok(`${f} exposure collapse`, cAudit.exposureScore - hAudit.exposureScore >= 40,
      `${hAudit.exposureScore} -> ${cAudit.exposureScore}`);
+
+  // second scorer: bla verify defense invariants flip pass->fail
+  const hVerify = verify(hardened), cVerify = verify(cleaned);
+  if (hVerify && cVerify && typeof hVerify.defenseScore === "number") {
+    ok(`${f} verify: hardened passes`, hVerify.overallPassed === true && hVerify.defenseScore >= 50,
+       `passed=${hVerify.overallPassed} score=${hVerify.defenseScore}`);
+    ok(`${f} verify: cleaned fails`, cVerify.overallPassed === false && cVerify.defenseScore <= 25,
+       `passed=${cVerify.overallPassed} score=${cVerify.defenseScore}`);
+  } else {
+    skip++; console.log(`  skip ${f}  bla verify produced no score`);
+  }
 }
 
 console.log(`\nbla-self-audit: ${pass} passed, ${fail} failed, ${skip} skipped`);
