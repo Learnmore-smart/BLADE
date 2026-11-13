@@ -2,7 +2,7 @@
 // Unit checks for the gate helpers — the structural predicates that
 // decide whether a file gets scrubbed or passes through untouched.
 import { readFileSync } from "node:fs";
-import { looksBlaHardened, sniffEmbeddedPayload } from "../src/js-deharden.mjs";
+import { looksBlaHardened, sniffEmbeddedPayload, dehardenJs } from "../src/js-deharden.mjs";
 import { looksLikeZip, jvmClassLooksValid, inspectSourcemap, inspectShieldHeader } from "../src/trailer.mjs";
 
 let pass = 0, fail = 0;
