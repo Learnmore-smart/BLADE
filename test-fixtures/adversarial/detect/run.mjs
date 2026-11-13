@@ -16,6 +16,9 @@ mkdirSync(OUT, { recursive: true });
 mkdirSync(REPS, { recursive: true });
 
 const EXPECT = {
+  "metadata.il2cpp": "il2cpp", "capture.pcapng": "pcap", "firmware.uf2": "uf2",
+  "app.bla-sidecar.v1.json": "sidecar-note", "app.bunfs-snapshot": "bunfs-snapshot",
+
   "addon.node": "native", "app.aab": "zip", "app.apk": "zip", "app.ipa": "zip",
   "app.js.map": "sourcemap", "app.xapk": "zip", "asar-named.bin": "asar",
   "bad.asar": "asar", "bad.beam": "beam", "bad.class": "jvm", "bad.dex": "dex",
