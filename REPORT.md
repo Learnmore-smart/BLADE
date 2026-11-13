@@ -1044,7 +1044,12 @@ de-hardening bugs:
   public name and deep-import paths are unchanged (test-detect 54,
   contract 60/60).
 - Post-refactor live-matrix: **370/370** against real BLA 3.2.4 output
-  at stealth/balanced/maximum/bankrupt including double-harden.
+  at stealth/balanced/maximum/bankrupt including double-harden — and
+  **463/463 with `--with-flags`** (`--llm-directives --weave-decoys
+  --self-seal --sidecar-entangle` all enabled at maximum intensity).
+- CI hardening: vendor step now uses `vendor-bla.mjs` (the old manual
+  `cp -r` missed the npm-tarball layout), and the corpus is generated
+  before corpus-dependent suites — CI had never actually run it.
 
 ## Verification
 

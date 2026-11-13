@@ -48,6 +48,7 @@ const SUITES = [
   ["contract", "scripts/test-contract.mjs", false],
   ["detect-audit", "scripts/audit-detect.mjs", false],
   ["robustness", "scripts/robustness.mjs", "corpus"],
+  ["bla-self-audit", "scripts/bla-self-audit.mjs", "both"],
   ["js", "test-fixtures/adversarial/js/run-adversarial.mjs", true],
   ["js-324", "test-fixtures/adversarial/js/v324/run.mjs", false],
   ["asar", "test-fixtures/adversarial/asar/run.mjs", true],
@@ -74,8 +75,10 @@ const SUITES = [
 
 const results = [];
 for (const [name, script, needsVendor] of SUITES) {
-  if (needsVendor === "corpus" && !HAS_CORPUS) {
-    results.push({ name, status: "skip", detail: "needs generated corpus (npm run fixtures && npm run fixtures:harden — requires vendor/bla)" });
+  if ((needsVendor === "corpus" && !HAS_CORPUS) || (needsVendor === "both" && (!HAS_CORPUS || !HAS_VENDOR_BLA))) {
+    const missing = !HAS_VENDOR_BLA ? "vendor/bla (node scripts/vendor-bla.mjs)"
+      : "generated corpus (npm run fixtures && npm run fixtures:harden)";
+    results.push({ name, status: "skip", detail: `needs ${missing}` });
     continue;
   }
   if (needsVendor === true && !HAS_VENDOR_BLA) {
