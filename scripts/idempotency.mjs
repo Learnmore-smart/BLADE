@@ -18,6 +18,7 @@ const DIRS = ARGDIR > -1 ? [process.argv[ARGDIR + 1]] : [
   path.join(ROOT, "_live", "maximum", "hardened"),
   path.join(ROOT, "_live", "bankrupt", "hardened"),
   path.join(ROOT, "test-fixtures", "hardened"),
+  path.join(ROOT, "test-fixtures", "adversarial", "detect"),
 ].filter((d) => existsSync(d));
 
 const sha = (b) => createHash("sha256").update(b).digest("hex").slice(0, 16);
@@ -29,14 +30,16 @@ const SQLITE_COUNTERS = [24, 40, 92, 96];
 const normalize = (f, b) => {
   if (!f.endsWith(".sqlite") && !f.endsWith(".db")) return b;
   const n = Buffer.from(b);
-  for (const off of SQLITE_COUNTERS) n.fill(0, off, off + 4);
+  // tiny passthroughs (non-db files routed by extension) are < 100B —
+  // counter offsets may not exist at all; skip out-of-range fills.
+  for (const off of SQLITE_COUNTERS) if (off + 4 <= n.length) n.fill(0, off, off + 4);
   return n;
 };
 let pass = 0, fail = 0;
 const fails = [];
 for (const dir of DIRS) {
   for (const f of readdirSync(dir).sort()) {
-    if (f.startsWith(".") || f.endsWith(".report.json") || f.startsWith("2x-")) continue;
+    if (f.startsWith(".") || f.startsWith("_") || f.endsWith(".report.json") || f.startsWith("2x-")) continue;
     const input = path.join(dir, f);
     const o1 = path.join(WORK, `1-${f}`);
     const o2 = path.join(WORK, `2-${f}`);
