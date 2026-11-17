@@ -64,6 +64,7 @@ const SUITES = [
   ["native", "test-fixtures/adversarial/native/check.mjs", false],
   ["native-fuses", "test-fixtures/adversarial/native/check-fuses.mjs", false],
   ["native-enclave", "test-fixtures/adversarial/native/check-enclave.mjs", false],
+  ["native-elf-enclave", "test-fixtures/adversarial/native/check-elf-enclave.mjs", false],
   ["pcap", "test-fixtures/adversarial/pcap/run-tests.mjs", false],
   ["plist", "test-fixtures/adversarial/plist/run-tests.mjs", true],
   ["py", "test-fixtures/adversarial/py/run.mjs", true],
