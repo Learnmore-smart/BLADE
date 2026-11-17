@@ -286,7 +286,7 @@ No. Verification asserts behavioral equivalence: exports, IPC handlers, channel 
 For BLA's dominant append-only trailer strategy — yes, verified across 16 formats. Rebuilt containers (ZIP/APK/ASAR/WASM) are member/content-exact; in-place mutations get canonical/inferred grades.
 
 **Will it break on the next BLA version?**
-Signatures are keyed to `bla-agents@3.2.4` (3.2.2 and earlier outputs remain supported) but defense-in-depth exists: `scoreStructuralAnomaly` flags unknown floods, `detectOpaqueSeedVariants` catches drifted predicate shapes, keep+flag defaults mean graceful degradation, not silent passthrough of poison.
+Signatures are keyed to `bla-agents@3.2.4`–`3.2.6` (3.2.2 and earlier outputs remain supported) but defense-in-depth exists: `scoreStructuralAnomaly` flags unknown floods, `detectOpaqueSeedVariants` catches drifted predicate shapes, keep+flag defaults mean graceful degradation, not silent passthrough of poison.
 
 BLADE itself is also hardened against the hostile input it processes — hardened artifacts are attacker-controlled bytes. Archive member paths are sanitized (no `../` escapes in either direction), all binary parsers bounds-check before reading (no `RangeError` crashes on truncated ELF/PE/PYC/ASAR), integrity `blockSize` values are validated to prevent runaway loops, the report's `inputSha256` hashes pristine input before any in-place mutation, and unhardened passthrough is byte-exact (no UTF-8 re-encode damage). The 270-check robustness suite feeds every parser deliberately malformed inputs and requires controlled reports, not crashes.
 
