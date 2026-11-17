@@ -10,7 +10,9 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
-const BLA = path.join(ROOT, "vendor", "bla", "dist", "cli.js");
+const blaArg = process.argv.indexOf("--bla");
+const blaDir = blaArg >= 0 ? process.argv[blaArg + 1] : path.join(ROOT, "vendor", "bla");
+const BLA = existsSync(path.join(blaDir, "dist", "cli.js")) ? path.join(blaDir, "dist", "cli.js") : path.join(blaDir, "cli.js");
 const BLADE = path.join(ROOT, "src", "cli.mjs");
 const PLAIN = path.join(ROOT, "test-fixtures", "plain");
 const WORK = path.join(ROOT, "dh3", "self-audit");
