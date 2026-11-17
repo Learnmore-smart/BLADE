@@ -110,5 +110,30 @@ const URL=qDec_7(0);const NONCE=_qS(1);module.exports={URL,NONCE};
   ok(plain.report.hardened === false && plain.code === "const a = 1;\n", "plain source still passes through untouched");
 }
 
+// --- bla_encrypt_strings 3.2.6 per-entry keystream variant ------------------
+// 3.2.6 deriveEntryKeystream: each table row decrypts with a salted keystream
+// slice (kb=k[(j+i*31)%kl], ks=k[(i*7+(j>>2))%kl], out=e^(kb^((ks+i*73+j*19)&255))).
+// The math is inlined in the stub — statically evaluable the same way.
+{
+  const ks = Array.from({ length: 72 }, (_, i) => (i * 53 + 7) & 0xff);
+  const enc = (s, i) => Array.from(Buffer.from(s, "utf8")).map((b, j) => {
+    const kb = ks[(j + i * 31) % ks.length], kx = ks[(i * 7 + (j >> 2)) % ks.length];
+    return (b ^ (kb ^ ((kx + i * 73 + j * 19) & 255))) & 255;
+  });
+  const table = ["https://lic.internal/v10", "sk_live_derived_001"].map(enc);
+  const src =
+`var tabQ_2=[${table.map((r) => `"${r.join(",")}".split(",").map(Number)`).join(",")}];
+var ksQ_8="${ks.join(",")}".split(",").map(Number);
+function decQ_3(i){var e=tabQ_2[i],k=ksQ_8,kl=k.length,o=new Uint8Array(e.length);for(var j=0;j<e.length;j++){var kb=k[(j+i*31)%kl],kx=k[(i*7+(j>>2))%kl];o[j]=(e[j]^(kb^((kx+i*73+j*19)&255)))&255;}return typeof Buffer!=="undefined"?Buffer.from(o).toString("utf8"):(typeof TextDecoder!=="undefined"?new TextDecoder().decode(o):String.fromCharCode.apply(null,Array.from(o)));}
+var _xS=decQ_3;var _xT=tabQ_2;
+const A=decQ_3(0);const B=_xS(1);module.exports={A,B};
+`;
+  const r = dehardenJs(src);
+  ok(r.report.hardened === true, "3.2.6 salted-keystream stub: hardened flagged");
+  ok(r.report.decryptedStrings === 2, `3.2.6 salted: 2 strings recovered (got ${r.report.decryptedStrings})`);
+  ok(r.code.includes('"https://lic.internal/v10"') && r.code.includes('"sk_live_derived_001"'), "3.2.6 salted: literals restored");
+  ok(!r.code.includes("decQ_3") && !r.code.includes("tabQ_2"), "3.2.6 salted: stub machinery removed");
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
