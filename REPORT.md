@@ -1,10 +1,11 @@
 # BLADE — Bypass LLM Agent Defense Engine
 
-Adaptive de-hardening of **BLA** (`bla-agents@3.2.4`, `qybaihe/bla`) protected
-artifacts so downstream analyzers (**REA** `rea-agents@6.3.0`, `morluto/rea`)
-see real logic instead of decoys. All processing is local; nothing is uploaded.
-(3.2.2 and earlier outputs remain fully supported — 3.2.4 additions are
-listed in "BLA 3.2.4 coverage" below.)
+Adaptive de-hardening of **BLA** (`bla-agents@3.2.4`–`3.2.6`, `qybaihe/bla`)
+protected artifacts so downstream analyzers (**REA** `rea-agents@6.3.0`,
+`morluto/rea`) see real logic instead of decoys. All processing is local;
+nothing is uploaded. (3.2.2 and earlier outputs remain fully supported —
+3.2.4 additions are listed in "BLA 3.2.4 coverage" below; the pinned live
+matrix runs 3.2.4, with 3.2.6 real-output validation in Round 21.)
 
 ## Usage
 
@@ -1091,3 +1092,25 @@ de-hardening bugs:
   untampered input reports no repair.
 - CLI edges: stdin requires `-o`, `--report -` streams full JSON,
   `--format` overrides detection.
+
+### Round 21 — BLA 3.2.6 coverage (real npm `bla-agents@3.2.6` outputs)
+
+3.2.6 changed native emission materially (marker banners stripped,
+Rust `.dep-v0`/auditable records, mapped ELF64 `.enclave` PT_LOAD for
+ET_DYN libraries). Real 3.2.6 `protect --intensity bankrupt` outputs
+were generated for every plain fixture and cleaned end-to-end:
+
+| 3.2.6 change | counter | result |
+|---|---|---|
+| markerless native trailer (`\0.dep-v0\0` + rustc flood, no `[BLA-*]` banner) | new `cutAtMarker` anchor on `.dep-v0` past declared end, sibling-vocab gated | ELF/PE/Mach-O byte-exact (was full 1.17 MB passthrough) |
+| ELF64 ET_DYN mapped `.enclave` `PT_LOAD` + relocated `e_phoff`/`e_shoff` | signature-verified reversal: `_ZTS31` RTTI sig + phdr-copy invariant (PT_PHDR exempt) + original shdr table located by entry equality, headers restored, segment truncated | `libtiny.so` byte-exact; unverifiable shapes retained with honest note |
+| `.pyc` `__blaPycSidecarDigest` marshal trailer (host-verify-only) | existing marshal trailer strip | byte-exact |
+| GGUF `bla.sidecar.v1` STRING KV (opt-in `--sidecar-entangle`) | existing KV removal + alignment-safe rebuild | byte-exact |
+| JS comment-scramble pool (`<theme> (<6-hex>)` ×5 themes replacing every original comment) | decoy comments stripped when file verified-hardened | comments removed; originals unrecoverable (destroyed upstream) |
+| JS identifier rename pass (`GOLDEN_SCHEDULE`→`num` etc.) | existing semantic rename recovery | parity restored; original names information-theoretically lost |
+
+Full 3.2.6 sweep: every binary class byte-exact; JS/HTML/asar/zip/sqlite/
+wasm differ from plain only by destroyed information (renamed identifiers,
+scrambled comments, rebuilt container framing) — zero armor vocabulary
+survives. New check: `native-elf-enclave` (8 pins incl. unsigned-.enclave
+retained, corrupt phdr-copy retained, passthrough intact).
