@@ -14,7 +14,14 @@ import { DatabaseSync } from "node:sqlite";
 import Module from "node:module";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const BLA = join(root, "vendor", "bla", "dist", "cli.js");
+const arg0 = (name) => {
+  const i = process.argv.indexOf(name);
+  return i >= 0 ? process.argv[i + 1] : undefined;
+};
+// --bla <dir> points the matrix at a different bla-agents install (e.g. a
+// 3.2.6 node_modules/bla-agents dir) to validate a non-pinned version.
+const blaDir = arg0("--bla") ?? join(root, "vendor", "bla");
+const BLA = existsSync(join(blaDir, "dist", "cli.js")) ? join(blaDir, "dist", "cli.js") : join(blaDir, "cli.js");
 const BLADE = join(root, "src", "cli.mjs");
 const WORK = join(root, "_live");
 const arg = (name) => {
@@ -29,9 +36,10 @@ const FLAGS_PASS = process.argv.includes("--with-flags");
 const OPT_IN_FLAGS = ["--llm-directives", "--weave-decoys", "--self-seal", "--sidecar-entangle"];
 
 if (!existsSync(BLA)) {
-  console.error(`vendor/bla not found — run: node scripts/vendor-bla.mjs`);
+  console.error(`BLA CLI not found at ${blaDir} — run: node scripts/vendor-bla.mjs (or pass --bla <dir>)`);
   process.exit(2);
 }
+console.log(`BLA under test: ${BLA}`);
 execFileSync(process.execPath, [join(root, "scripts", "make-fixtures.mjs")], { stdio: "pipe" });
 const plain = join(root, "test-fixtures", "plain");
 
