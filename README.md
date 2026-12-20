@@ -12,7 +12,7 @@
 [![REA Outcome](https://img.shields.io/badge/REA-OOM_→_Full_Graph-16a34a?style=for-the-badge)](#-empirical-results-vs-bla)
 [![Verification](https://img.shields.io/badge/Fixtures-200%2B_Cases-0284c7?style=for-the-badge)](#-adversarial-fixture-standings)
 [![Node](https://img.shields.io/badge/Node.js->=22.23.4-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](#-30-second-quick-start)
-[![MIT License](https://img.shields.io/badge/License-MIT-38bdf8?style=for-the-badge)](LICENSE)
+[![MIT License](https://img.shields.io/badge/license-MITNA--1.0-E11D48?style=for-the-badge)](LICENSE)
 
 [Quick Start](#-30-second-quick-start) · [How It Works](#-how-blade-works-adaptive-not-more-tools) · [Feature Matrix](#-feature-matrix-by-defense-family) · [Format Coverage](#-format--defense-coverage) · [Recovery Engines](#-best-degree-recovery-engines) · [Empirical Results](#-empirical-results-vs-bla) · [Honest Ceilings](#-what-blade-cannot-recover-and-why) · [FAQ](#-faq)
 
